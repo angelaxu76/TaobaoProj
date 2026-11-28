@@ -2,16 +2,16 @@ import os
 import shutil
 
 # 原始图片目录
-source_dir = r"C:\Users\Maddingzhou\Desktop\ECCO\image_process"
+source_dir = r"C:\Users\Maddingzhou\Desktop\clarks\image_process"
 
 # 目标根目录（可以修改为其他路径）
-target_root_dir = r"C:\Users\Maddingzhou\Desktop\ECCO\image_process分组图片"
+target_root_dir = r"C:\Users\Maddingzhou\Desktop\clarks\image_process分组图片"
 
 # 分成几组（图片平均分配到各组）
-num_groups = 5
+num_groups = 3
 
 # 支持的图片扩展名
-image_extensions = ['.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp']
+image_extensions = ['.jpg', '.jpeg', '.png', '.gif', '.mp4','.bmp', '.webp']
 
 # 获取所有图片文件（忽略大小写），排序保证结果稳定
 files = sorted(f for f in os.listdir(source_dir) if os.path.splitext(f)[1].lower() in image_extensions)
