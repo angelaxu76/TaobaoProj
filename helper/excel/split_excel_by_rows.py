@@ -3,8 +3,8 @@ import math
 from pathlib import Path
 
 # ======== 参数配置 ========
-input_file = Path(r"C:\Users\Maddingzhou\Desktop\ECCO\ecco_women_其他休闲鞋.xlsx")  # 输入文件路径
-output_dir = Path(r"C:\Users\Maddingzhou\Desktop\ECCO\ecco_women_其他休闲鞋")  # 输出目录
+input_file = Path(r"D:\temp\product.xlsx")  # 输入文件路径
+output_dir = Path(r"D:\temp\product")  # 输出目录
 num_parts = 3  # 分成几份（整数）
 
 # 创建输出目录
