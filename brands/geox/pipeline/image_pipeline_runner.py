@@ -23,17 +23,18 @@ def main():
     download_geox_images_by_code_file(code_file_path)
 
 
-    print("图抖动加上水平翻转")
-    INPUT_DIR = Path(GEOX["IMAGE_DOWNLOAD"])
-    OUTPUT_DIR = Path(GEOX["IMAGE_PROCESS"])
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    batch_process_images(INPUT_DIR,OUTPUT_DIR)
-
+    # 顺序与 ECCO / Camper 一致：先最大化裁剪（DOWNLOAD → CUTTER），再抖动+翻转（CUTTER → PROCESS），
+    # 这样 IMAGE_PROCESS 就是最终的裁剪方图（改名、详情页/首页 HTML、主图视频都读这个目录）。
     print("最大化灰度裁剪图片")
     bg_color = (240, 240, 240)
     tolerance = 35
     quality = 85
-    run_crop_and_expand(GEOX["IMAGE_PROCESS"], GEOX["IMAGE_CUTTER"], bg_color, tolerance, quality)
+    run_crop_and_expand(Path(GEOX["IMAGE_DOWNLOAD"]), Path(GEOX["IMAGE_CUTTER"]), bg_color, tolerance, quality)
+
+    print("图抖动加上水平翻转")
+    OUTPUT_DIR = Path(GEOX["IMAGE_PROCESS"])
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    batch_process_images(Path(GEOX["IMAGE_CUTTER"]), OUTPUT_DIR)
 
     # print("抠图并转换为白底图（加水印）")
     # _cutmod.AUTO_CUTOUT   = True
