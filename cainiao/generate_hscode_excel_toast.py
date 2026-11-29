@@ -35,7 +35,9 @@ ORIGIN = "越南"           # 服装、帽子统一
 
 # 与 Barbour 相同：只有服装、帽子生成备案行
 HAT_GOODS_TYPES = {"帽子"}
-HSCODE_SUPPORTED_TYPES = {"服装"} | HAT_GOODS_TYPES
+BAG_GOODS_TYPES = bb.BAG_GOODS_TYPES
+SCARF_GOODS_TYPES = bb.SCARF_GOODS_TYPES
+HSCODE_SUPPORTED_TYPES = {"服装"} | HAT_GOODS_TYPES | BAG_GOODS_TYPES | SCARF_GOODS_TYPES
 # =============================================================
 
 
@@ -91,11 +93,19 @@ def build_row(goods_id: str, order_name: str = "", order_sku: str = "") -> dict:
 
     gtin = next((g for g in (inv.get("ean"), prod.get("ean")) if _is_valid_gtin(g)), "")
 
-    if goods_type in HAT_GOODS_TYPES:
+    if goods_type in SCARF_GOODS_TYPES:
+        composition = extract_outer_composition([prod.get("product_material"), prod.get("product_description")])
+        row = bb.build_scarf_row(BRAND, goods_id, code, title_en, title_en, composition, brand_decl=BRAND_DECL)
+        row[bb.CORRECT_COLUMNS[1]] = ORIGIN
+        return row
+
+    if goods_type in HAT_GOODS_TYPES | BAG_GOODS_TYPES:
+        is_bag = goods_type in BAG_GOODS_TYPES
         main_component = (extract_outer_composition([prod.get("product_material"), prod.get("product_description")])
-                          or bb.HAT_MAIN_COMPONENT)
-        row = bb.build_hat_row(BRAND, goods_id, code, title_en,
-                               gtin or inv.get("skuid") or order_sku, style_zh, main_component)
+                          or (bb.BAG_MAIN_COMPONENT if is_bag else bb.HAT_MAIN_COMPONENT))
+        build = bb.build_bag_row if is_bag else bb.build_hat_row
+        row = build(BRAND, goods_id, code, title_en,
+                    gtin or inv.get("skuid") or order_sku, style_zh, main_component)
         row[bb.CORRECT_COLUMNS[1]] = ORIGIN
         row[bb.CORRECT_COLUMNS[-1]] = row[bb.CORRECT_COLUMNS[-1]].replace(
             f"品牌（中文或外文名称）:{BRAND}", f"品牌（中文或外文名称）:{BRAND_DECL}")

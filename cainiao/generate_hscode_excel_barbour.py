@@ -3,7 +3,9 @@
 从一张清单（brand + 货品ID）连库生成备案导入 Excel（Barbour 服装版，无模板）。
 - 仅需提供：清单 Excel（两列：brand、货品ID 或 goods_id）
 - 其他信息从数据库取
-- HSCODE 按性别（服装）；帽子/兜帽固定 6505009900，字段见 build_hat_row
+- HSCODE 按性别（服装）；帽子/兜帽固定 6505009900，字段见 build_hat_row；
+  包固定 4202220000，字段见 build_bag_row；
+  围巾按 织法 × 主要成分 选 6117/6214 税号，字段见 build_scarf_row
 - 商品类型按 编码前缀 → 英文名 → category 逐步匹配（见 barbour_goods_type.py）；
   只有 HSCODE_SUPPORTED_TYPES 里的类型才生成备案行，其他类型（包/围巾…）
   暂未配置海关编码，跳过并记录到日志 + 跳过清单 Excel
@@ -42,7 +44,9 @@ HSCODE_MAP = {
 # 已配置海关编码的商品类型（classify_barbour_goods 返回的 goods_type）。
 # 包/围巾等拿到 HSCODE 和申报要素后再加进来，没加之前一律跳过。
 HAT_GOODS_TYPES = {"帽子", "兜帽"}
-HSCODE_SUPPORTED_TYPES = {"服装"} | HAT_GOODS_TYPES
+BAG_GOODS_TYPES = {"包"}
+SCARF_GOODS_TYPES = {"围巾"}
+HSCODE_SUPPORTED_TYPES = {"服装"} | HAT_GOODS_TYPES | BAG_GOODS_TYPES | SCARF_GOODS_TYPES
 # 4) 品牌映射：从哪个表取哪些字段
 BRAND_MAP = {
     "barbour": {
@@ -121,6 +125,43 @@ HAT_MAIN_COMPONENT = "纯棉100%"   # 商品描述提取不到成分时的默认
 HAT_UOM1 = "个"
 HAT_CATEGORY = "服饰配件/皮带/帽子/围巾 / 帽子"
 HAT_KNITTED_STYLES = {"毛线帽"}   # 其余按机织申报
+
+# 包（格式参照帽子；4202220000 = 以塑料或纺织材料作面的手提包）
+BAG_HSCODE = "4202220000"
+BAG_ORIGIN = "越南"
+BAG_SPEC = "一个"
+BAG_MAIN_COMPONENT = "聚酯纤维100%"   # 商品描述提取不到成分时的默认值
+BAG_UOM1 = "个"
+BAG_CATEGORY = "箱包皮具/热销女包/男包 / 包"
+BAG_SURFACE = "纺织材料"              # 外表面材质（4202220000 限塑料/纺织材料面）
+
+# 围巾：HSCODE 按 织法（针织 6117 / 机织 6214）× 主要成分 选择（正面清单）
+SCARF_ORIGIN = "越南"
+SCARF_SPEC = "一条"
+SCARF_UOM1 = "条"
+SCARF_CATEGORY = "服饰配件/皮带/帽子/围巾 / 围巾"
+SCARF_KNIT_PATTERN = re.compile(r"\b(knit|knitted|ribbed|cable|crochet)\b", re.I)
+# 主要成分（extract_outer_composition 的中文纤维名）→ 材质组
+SCARF_FIBER_GROUP = {
+    "羊毛": "羊毛",
+    "羊绒": "山羊绒",
+    "蚕丝": "丝",
+    "羊驼毛": "动物细毛",
+    "马海毛": "动物细毛",
+}
+SCARF_HSCODE = {
+    # (织法, 材质组) → HSCODE
+    ("针织", "山羊绒"): "6117101100",
+    ("针织", "动物细毛"): "6117101900",
+    ("针织", "羊毛"): "6117102000",
+    ("针织", "其他"): "6117109000",
+    ("针织", "丝"): "6117109000",
+    ("机织", "丝"): "6214100000",
+    ("机织", "羊毛"): "6214201000",
+    ("机织", "山羊绒"): "6214202000",
+    ("机织", "动物细毛"): "6214209000",
+    # 机织 化纤/棉 等：正面清单税号未提供，跳过
+}
 
 from config import PGSQL_CONFIG  # 你的数据库连接配置，保持不变
 
@@ -282,6 +323,17 @@ def build_row(brand: str, goods_id: str, order_name: str = "", order_sku: str = 
         return build_hat_row(brand, goods_id, code, title_en, gtin or db.get("skuid") or order_sku,
                              style_zh, main_component)
 
+    if goods_type in BAG_GOODS_TYPES:
+        descriptions = fetch_product_descriptions(brand, code) + [db.get("product_description")]
+        main_component = extract_outer_composition(descriptions) or BAG_MAIN_COMPONENT
+        return build_bag_row(brand, goods_id, code, title_en, gtin or db.get("skuid") or order_sku,
+                             style_zh, main_component)
+
+    if goods_type in SCARF_GOODS_TYPES:
+        descriptions = fetch_product_descriptions(brand, code) + [db.get("product_description")]
+        return build_scarf_row(brand, goods_id, code, title_en, style_name,
+                               extract_outer_composition(descriptions))
+
     # # ✅ 按男女分配不同 HS code（你之前的需求）
     # hscode = "6202309000" if gender_norm == "女" else "6201309000"
 
@@ -353,6 +405,93 @@ def build_hat_row(brand: str, goods_id: str, code: str, title_en: str, gtin: str
         '*HSCODE(枚举值详见:hscode列表)（海关十位编码）': HAT_HSCODE,
         '*商品类目': HAT_CATEGORY,
         '*第一单位(枚举值详见:hscode列表)（第一单位由hscode决定）（填写文字或代码）': HAT_UOM1,
+        '*第一数量（请严格对应第一单位要求填写）': QTY1,
+        '*第二单位(枚举值详见:hscode列表)（第二单位由hscode决定）（填写文字或代码）': UOM2,
+        '*第二数量（请严格对应第二单位要求填写）': QTY2,
+        '*申报要素(枚举值详见:hscode列表)（要素内容由hscode决定）': declaration,
+    }
+
+
+def build_bag_row(brand: str, goods_id: str, code: str, title_en: str, gtin: str,
+                  style_zh: str, main_component: str) -> dict:
+    """包：字段/格式参照 build_hat_row，HSCODE 4202220000"""
+    usage = style_zh if style_zh and style_zh != "包" else "手提包"
+    declaration = (
+        f"货号:{code}|"
+        f"出口享惠情况:{PREF_EXPORT}|"
+        f"GTIN:{gtin}|"
+        f"品牌类型:{BRAND_TYPE}|"
+        f"用途:{usage}|"
+        f"外表面材质:{BAG_SURFACE}|"
+        f"品牌（中文或外文名称）:{BRAND_FIXED.get(brand, brand)}"
+    )
+    return {
+        '*货品ID': goods_id,
+        '*原产国/地区(枚举值详见:国别列表)（当原产国为日本时，须标明县市，详见国别列表）': BAG_ORIGIN,
+        '*规格型号': BAG_SPEC,
+        '*主要成分': main_component,
+        '*品牌': BRAND_FIXED.get(brand, brand),
+        '*主要用途': PURPOSE,
+        '*货品英文名称': title_en,
+        '*销售单位（枚举值详见:销售单位列表，代码及中文均支持）': BAG_UOM1,
+        '*前端宝贝链接': '',
+        '*商品备案价（元）': fetch_price(brand, code, ""),
+        '*HSCODE(枚举值详见:hscode列表)（海关十位编码）': BAG_HSCODE,
+        '*商品类目': BAG_CATEGORY,
+        '*第一单位(枚举值详见:hscode列表)（第一单位由hscode决定）（填写文字或代码）': BAG_UOM1,
+        '*第一数量（请严格对应第一单位要求填写）': QTY1,
+        '*第二单位(枚举值详见:hscode列表)（第二单位由hscode决定）（填写文字或代码）': UOM2,
+        '*第二数量（请严格对应第二单位要求填写）': QTY2,
+        '*申报要素(枚举值详见:hscode列表)（要素内容由hscode决定）': declaration,
+    }
+
+
+def _main_fiber(composition: str) -> str:
+    """"涤纶70%、羊毛21%…" → 占比最高的纤维 "涤纶"；"纯棉100%" → "棉" """
+    parts = re.findall(r"([^\d、%]+?)(\d+)%", composition.replace("纯棉", "棉"))
+    if not parts:
+        return ""
+    return max(parts, key=lambda p: int(p[1]))[0].strip()
+
+
+def build_scarf_row(brand: str, goods_id: str, code: str, title_en: str, style_name: str,
+                    composition: str, brand_decl: str = "") -> dict:
+    """围巾：织法（英文名含 knit/ribbed/cable → 针织，否则机织）× 主要成分 → HSCODE"""
+    info = {"goods_type": "围巾", "style_zh": "围巾", "product_code": code,
+            "style_name": style_name or title_en}
+    if not composition:
+        raise SkipGoods("围巾提取不到成分，无法确定海关编码", info)
+
+    weave = "针织" if SCARF_KNIT_PATTERN.search(f"{title_en} {style_name}") else "机织"
+    fiber = _main_fiber(composition)
+    group = SCARF_FIBER_GROUP.get(fiber, "其他")
+    hscode = SCARF_HSCODE.get((weave, group))
+    if not hscode:
+        raise SkipGoods(f"{weave}围巾 主要成分[{fiber}]未配置海关编码（成分 {composition}）", info)
+
+    weave_hint = "针织或钩编" if weave == "针织" else "机织等"
+    brand_name = brand_decl or BRAND_FIXED.get(brand, brand)
+    declaration = (
+        f"织造方法（{weave_hint}）:{weave}|"
+        f"成分含量:{composition}|"
+        f"品牌（中文或外文名称）:{brand_name}|"
+        f"货号:{code}|"
+        f"其他:"
+    )
+    return {
+        '*货品ID': goods_id,
+        '*原产国/地区(枚举值详见:国别列表)（当原产国为日本时，须标明县市，详见国别列表）': SCARF_ORIGIN,
+        '*规格型号': SCARF_SPEC,
+        '*主要成分': composition,
+        '*品牌': BRAND_FIXED.get(brand, brand),
+        '*主要用途': PURPOSE,
+        '*货品英文名称': title_en,
+        '*销售单位（枚举值详见:销售单位列表，代码及中文均支持）': SCARF_UOM1,
+        '*前端宝贝链接': '',
+        '*商品备案价（元）': fetch_price(brand, code, ""),
+        '*HSCODE(枚举值详见:hscode列表)（海关十位编码）': hscode,
+        '*商品类目': SCARF_CATEGORY,
+        '*第一单位(枚举值详见:hscode列表)（第一单位由hscode决定）（填写文字或代码）': SCARF_UOM1,
         '*第一数量（请严格对应第一单位要求填写）': QTY1,
         '*第二单位(枚举值详见:hscode列表)（第二单位由hscode决定）（填写文字或代码）': UOM2,
         '*第二数量（请严格对应第二单位要求填写）': QTY2,
