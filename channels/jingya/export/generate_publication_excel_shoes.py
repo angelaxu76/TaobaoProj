@@ -34,8 +34,84 @@ from common.publication.excel_columns import (
 外底材料 = "EVA"
 内底长度 = "27"
 
+# ==== 靴子专用发布属性（参考 D:\TB\发布商品EXCEL模版\男靴.xlsx / 女靴.xlsx）====
+# 男靴、女靴在淘宝是不同类目，属性列名和可选值都不一样，分开维护。
+# 商品 TXT 里取不到的属性，直接用模板里的值写死。
+BOOT_PUBLISH_ATTRS = {
+    "男款": {
+        "upper_leather": "牛皮革",       # 鞋面/靴筒材质：含 leather 时
+        "鞋面内里材质": "混合材质",
+        "靴筒内里材质": "混合材质",
+        "靴筒高度": "短筒(筒高10-20CM)",
+        "季节列名": "季节",
+        "季节": "四季通用",
+        "款式": "户外靴",
+        "闭合方式": "系带",
+        "跟底款式": "平底",
+        "开口深度": "浅口",
+        "后跟高": "",
+        "鞋头款式": "圆头",
+        "发货时间": "10",
+    },
+    "女款": {
+        "upper_leather": "头层牛皮",     # 靴筒面材质/帮面材质：含 leather 时
+        "鞋面内里材质": "混合材质",
+        "靴筒内里材质": "织物",
+        "筒高": "短筒",
+        "季节列名": "适合季节",
+        "季节": "四季通用",
+        "款式": "时装靴",
+        "闭合方式": "",
+        "跟底款式": "方跟",
+        "开口深度": "浅口",
+        "后跟高": "中跟(3-5cm)",
+        "鞋头款式": "圆头",
+        "发货时间": "10",
+    },
+}
+
 # 条件参数（可调）
 MIN_SIZES = 2         # 最少尺码数量
+
+
+def build_boot_attrs(gender: str, upper_material: str, heel_height: str) -> dict:
+    """男靴/女靴的类目属性列（按模板列顺序）。童款等其他性别返回 None，沿用普通鞋属性。"""
+    a = BOOT_PUBLISH_ATTRS.get(gender)
+    if a is None:
+        return None
+    # 鞋面材质：TXT 识别出织物用织物，其他（含皮革/识别不到）用模板值
+    upper = "织物" if upper_material == "织物" else a["upper_leather"]
+
+    if gender == "男款":
+        material_cols = {
+            "鞋面内里材质": a["鞋面内里材质"],
+            "鞋面材质": upper,
+            "靴筒内里材质": a["靴筒内里材质"],
+            "靴筒材质": upper,
+            "靴筒高度": a["靴筒高度"],
+        }
+    else:
+        material_cols = {
+            "鞋面内里材质": a["鞋面内里材质"],
+            "靴筒面材质": upper,
+            "靴筒内里材质": a["靴筒内里材质"],
+            "帮面材质": upper,
+            "筒高": a["筒高"],
+        }
+
+    return {
+        **material_cols,
+        LAUNCH_SEASON_COLUMN: 上市年份季节,
+        a["季节列名"]: a["季节"],
+        "款式": a["款式"],
+        "闭合方式": a["闭合方式"],
+        "跟底款式": a["跟底款式"],
+        "开口深度": a["开口深度"],
+        "后跟高": heel_height or a["后跟高"],
+        "鞋头款式": a["鞋头款式"],
+        "地区国家": 地区国家,
+        "发货时间": a["发货时间"],
+    }
 
 
 
@@ -176,6 +252,7 @@ def generate_publication_excels(brand: str):
         size_stock_map[str(code_key).strip().upper()] = "、".join(sizes_sorted)
 
     rows = []
+    col_order = {}
     print("\n📦 正在读取 TXT 并生成商品行数据...")
     for idx, code in enumerate(product_codes, 1):
         code_clean = code.strip().upper()
@@ -222,6 +299,28 @@ def generate_publication_excels(brand: str):
         else:
             heel_height = ""
 
+        gender = gender_map.get(code_clean, "男款")
+        category = get_category_v2(title_en, content, heel_height)
+
+        boot_attrs = build_boot_attrs(gender, upper_material, heel_height) if category == "靴子" else None
+        if boot_attrs is not None:
+            category_attrs = boot_attrs
+        else:
+            category_attrs = {
+                SHOE_LINING_MATERIAL_COLUMN: lining_material,
+                SHOE_UPPER_MATERIAL_COLUMN: upper_material,
+                LAUNCH_SEASON_COLUMN: 上市年份季节,
+                "季节": 季节,
+                "款式": 款式,
+                "闭合方式": 闭合方式,
+                "跟底款式": 跟底款式,
+                "开口深度": 开口深度,
+                "后跟高": heel_height,
+                "鞋头款式": 鞋头款式,
+                "地区国家": 地区国家,
+                "发货时间": 发货时间,
+            }
+
         row = {
             TITLE_EN_COLUMN: title_en,
             SHOE_TITLE_COLUMN: title_cn,
@@ -229,18 +328,7 @@ def generate_publication_excels(brand: str):
             COLOR_COLUMN: color_map.get(code_clean, ""),
             SIZES_COLUMN: size_stock_map.get(code_clean, ""),
             SHOE_PRICE_COLUMN: rmb_price,
-            SHOE_LINING_MATERIAL_COLUMN: lining_material,
-            SHOE_UPPER_MATERIAL_COLUMN: upper_material,
-            LAUNCH_SEASON_COLUMN: 上市年份季节,
-            "季节": 季节,
-            "款式": 款式,
-            "闭合方式": 闭合方式,
-            "跟底款式": 跟底款式,
-            "开口深度": 开口深度,
-            "后跟高": heel_height,
-            "鞋头款式": 鞋头款式,
-            "地区国家": 地区国家,
-            "发货时间": 发货时间,
+            **category_attrs,
             "运费模版": 运费模版,
             "HSCODE": hscode,
             "第一计量单位": 第一计量单位,
@@ -251,10 +339,12 @@ def generate_publication_excels(brand: str):
             "外底材料": 外底材料,
             "内底长度": 内底长度,
             "品牌": 品牌,
-            "性别": gender_map.get(code_clean, "男款"),
-            "类目": get_category_v2(title_en, content, heel_height)
+            "性别": gender,
+            "类目": category,
         }
         rows.append(row)
+        # 不同类目列不同：记录每个 (性别, 类目) 的列顺序，导出时只保留本类目的列
+        col_order.setdefault((gender, category), list(row.keys()))
 
     df_all = pd.DataFrame(rows)
     if df_all.empty:
@@ -270,7 +360,8 @@ def generate_publication_excels(brand: str):
         out_file = output_base / f"{brand}_{gender}_{category}.xlsx"
         if out_file.exists():
             out_file.unlink()
-        sub_df.drop(columns=["性别", "类目"]).to_excel(out_file, index=False)
+        cols = [c for c in col_order[(gender, category)] if c not in ("性别", "类目")]
+        sub_df[cols].to_excel(out_file, index=False)
         print(f"✅ 导出：{out_file}")
 
     # 拷贝图片
