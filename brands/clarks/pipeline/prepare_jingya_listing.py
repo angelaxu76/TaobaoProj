@@ -4,6 +4,7 @@ import sys
 from config import CLARKS, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, stock_exclude_path
 from channels.jingya.ingest.import_channel_info import insert_jingyaid_to_db,insert_missing_products_with_zero_stock
 from common.maintenance.backup_and_clear import backup_and_clear_brand_dirs
+from common.utils.step_checkpoint import StepCheckpoint
 from brands.clarks.collect_product_links import generate_product_links
 # 🔒 eBay 过滤已屏蔽，如需恢复取消下面这行注释
 # from brands.clarks.collect_ebay_product_names import generate_ebay_product_names, MIN_EXPECTED_NAMES
@@ -25,11 +26,12 @@ from channels.jingya.maintenance.generate_empty_product_links_for_brand import g
 def main():
     code_file_path = r"D:\TB\Products\clarks\repulibcation\publication_codes.txt"
     
-    print("\n🟡 Step: 1️⃣ 清空 TXT + 发布目录")
-    backup_and_clear_brand_dirs(CLARKS)  # ✅ 使用共享方法
+    # 抓取阶段按步骤记断点：runner 判定卡死重试时，跳过本轮已完成的步骤
+    ck = StepCheckpoint("clarks")
 
-    print("\n🟡 Step: 2️⃣ 抓取商品链接") 
-    generate_product_links("clarks")
+    ck.run("clear", "1️⃣ 清空 TXT + 发布目录", backup_and_clear_brand_dirs, CLARKS)
+
+    ck.run("links", "2️⃣ 抓取商品链接", generate_product_links, "clarks")
 
     # 🔒 eBay 过滤已屏蔽，如需恢复取消下面这段注释
     # print("\n🟡 Step: 3️⃣ 抓取 eBay 商品名称列表")
@@ -41,45 +43,53 @@ def main():
     #     )
     #     sys.exit(1)
 
-    print("\n🟡 Step: 3️⃣ 抓取商品信息（正规官网 www.clarks.com，全量不过滤）")
-    regular_links_file = write_regular_links_file()
-    clarks_fetch_info(str(regular_links_file))
+    # Outlet 匹配统计（续跑时被跳过的步骤不计入，只统计本次进程实际执行的部分）
+    outlet = {"matched": 0, "skipped": 0}
 
-    print("\n🟡 Step: 3️⃣ 抓取商品信息（Outlet，全量不过滤）")
-    outlet_matched_total, outlet_skipped_total = clarks_outlet_fetch_info_v2()
+    def _add_outlet(result):
+        matched, skipped = result
+        outlet["matched"] += matched
+        outlet["skipped"] += skipped
 
-    print("\n🟡 Step: 3️⃣ 将鲸牙存在但TXT中不存在的商品抓一遍")
-    missing_product_link = r"D:\TB\Products\clarks\publication\missing_product_links.txt"
-    generate_missing_links_for_brand("clarks", missing_product_link)
-    if os.path.exists(missing_product_link):
-        missing_regular_file = write_regular_links_file(
-            missing_product_link,
-            CLARKS["BASE"] / "publication" / "missing_product_links_regular.txt",
-        )
-        clarks_fetch_info(str(missing_regular_file))
-        matched, skipped = clarks_outlet_fetch_info_v2(missing_product_link)
-        outlet_matched_total += matched
-        outlet_skipped_total += skipped
+    def fetch_regular():
+        regular_links_file = write_regular_links_file()
+        clarks_fetch_info(str(regular_links_file))
+    ck.run("fetch_regular", "3️⃣ 抓取商品信息（正规官网 www.clarks.com，全量不过滤）", fetch_regular)
 
-    print("\n🟡 Step: 3️⃣ 找出TXT中价格/库存全空的商品（网络原因导致抓取失败），重新抓一遍")
-    empty_product_link = generate_empty_product_links_for_brand("clarks")
-    if empty_product_link.exists() and empty_product_link.stat().st_size > 0:
-        empty_regular_file = write_regular_links_file(
-            str(empty_product_link),
-            CLARKS["BASE"] / "publication" / "empty_product_links_regular.txt",
-        )
-        clarks_fetch_info(str(empty_regular_file))
-        matched, skipped = clarks_outlet_fetch_info_v2(str(empty_product_link))
-        outlet_matched_total += matched
-        outlet_skipped_total += skipped
-    else:
-        print("  - 无空数据商品，跳过")
+    ck.run("fetch_outlet", "3️⃣ 抓取商品信息（Outlet，全量不过滤）",
+           lambda: _add_outlet(clarks_outlet_fetch_info_v2()))
+
+    def fetch_missing():
+        missing_product_link = r"D:\TB\Products\clarks\publication\missing_product_links.txt"
+        generate_missing_links_for_brand("clarks", missing_product_link)
+        if os.path.exists(missing_product_link):
+            missing_regular_file = write_regular_links_file(
+                missing_product_link,
+                CLARKS["BASE"] / "publication" / "missing_product_links_regular.txt",
+            )
+            clarks_fetch_info(str(missing_regular_file))
+            _add_outlet(clarks_outlet_fetch_info_v2(missing_product_link))
+    ck.run("fetch_missing", "3️⃣ 将鲸牙存在但TXT中不存在的商品抓一遍", fetch_missing)
+
+    def fetch_empty():
+        empty_product_link = generate_empty_product_links_for_brand("clarks")
+        if empty_product_link.exists() and empty_product_link.stat().st_size > 0:
+            empty_regular_file = write_regular_links_file(
+                str(empty_product_link),
+                CLARKS["BASE"] / "publication" / "empty_product_links_regular.txt",
+            )
+            clarks_fetch_info(str(empty_regular_file))
+            _add_outlet(clarks_outlet_fetch_info_v2(str(empty_product_link)))
+        else:
+            print("  - 无空数据商品，跳过")
+    ck.run("fetch_empty", "3️⃣ 找出TXT中价格/库存全空的商品（网络原因导致抓取失败），重新抓一遍", fetch_empty)
 
     print(
-        f"\n🟢 Outlet 商品汇总：eBay 匹配写入 TXT {outlet_matched_total} 条，"
-        f"eBay 未找到跳过 {outlet_skipped_total} 条"
+        f"\n🟢 Outlet 商品汇总：eBay 匹配写入 TXT {outlet['matched']} 条，"
+        f"eBay 未找到跳过 {outlet['skipped']} 条"
     )
 
+    # ── 以下步骤（导入 → 绑定 → 导出）都很快且前后依赖，重试时总是从这里整体重跑 ──
     print("\n🟡 Step: 4️⃣ 导入 TXT → 数据库，如果库存低于2的直接设置成0")
     import_txt_to_db_supplier("clarks")
 

@@ -2,6 +2,7 @@ import os
 
 from config import ECCO, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, stock_exclude_path
 from common.maintenance.backup_and_clear import backup_and_clear_brand_dirs
+from common.utils.step_checkpoint import StepCheckpoint
 
 # ====== 抓取阶段（沿用 ECCO 原逻辑）======
 from brands.ecco.collect_product_links import ecco_get_links
@@ -32,29 +33,31 @@ from channels.jingya.maintenance.generate_missing_links_for_brand import generat
 from channels.jingya.maintenance.generate_empty_product_links_for_brand import generate_empty_product_links_for_brand
 
 def main():
-    print("\n🟡 Step: 1️⃣ 清空 TXT + 发布目录 (ECCO)")
-    backup_and_clear_brand_dirs(ECCO)
+    # 抓取阶段按步骤记断点：runner 判定卡死重试时，跳过本轮已完成的步骤
+    ck = StepCheckpoint("ecco")
 
-    print("\n🟡 Step: 2️⃣ 抓取 ECCO 商品链接")
-    ecco_get_links()
+    ck.run("clear", "1️⃣ 清空 TXT + 发布目录 (ECCO)", backup_and_clear_brand_dirs, ECCO)
 
-    print("\n🟡 Step: 3️⃣ 抓取 ECCO 商品信息 & 生成 TXT")
-    ecco_fetch_info()
+    ck.run("links", "2️⃣ 抓取 ECCO 商品链接", ecco_get_links)
 
+    ck.run("fetch", "3️⃣ 抓取 ECCO 商品信息 & 生成 TXT", ecco_fetch_info)
 
-    print("\n🟡 Step: 3️⃣ 将鲸牙存在但TXT中不存在的商品抓一遍")
-    missing_product_link = r"D:\TB\Products\ecco\publication\missing_product_links.txt";
-    generate_missing_links_for_brand("ecco",missing_product_link )
-    if os.path.exists(missing_product_link):
-        ecco_fetch_info(missing_product_link)
+    def fetch_missing():
+        missing_product_link = r"D:\TB\Products\ecco\publication\missing_product_links.txt"
+        generate_missing_links_for_brand("ecco", missing_product_link)
+        if os.path.exists(missing_product_link):
+            ecco_fetch_info(missing_product_link)
+    ck.run("fetch_missing", "3️⃣ 将鲸牙存在但TXT中不存在的商品抓一遍", fetch_missing)
 
-    print("\n🟡 Step: 3️⃣ 找出TXT中价格/库存全空的商品（网络原因导致抓取失败），重新抓一遍")
-    empty_product_link = generate_empty_product_links_for_brand("ecco")
-    if empty_product_link.exists() and empty_product_link.stat().st_size > 0:
-        ecco_fetch_info(str(empty_product_link))
-    else:
-        print("  - 无空数据商品，跳过")
+    def fetch_empty():
+        empty_product_link = generate_empty_product_links_for_brand("ecco")
+        if empty_product_link.exists() and empty_product_link.stat().st_size > 0:
+            ecco_fetch_info(str(empty_product_link))
+        else:
+            print("  - 无空数据商品，跳过")
+    ck.run("fetch_empty", "3️⃣ 找出TXT中价格/库存全空的商品（网络原因导致抓取失败），重新抓一遍", fetch_empty)
 
+    # ── 以下步骤（导入 → 绑定 → 导出）都很快且前后依赖，重试时总是从这里整体重跑 ──
     print("\n🟡 Step: 4️⃣ TXT 导入数据库（鲸芽专用结构）")
     import_txt_to_db_supplier("ecco")
     print("─" * 60)

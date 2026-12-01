@@ -2,6 +2,7 @@ import os
 import subprocess
 from config import GEOX, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, stock_exclude_path
 from common.maintenance.backup_and_clear import backup_and_clear_brand_dirs
+from common.utils.step_checkpoint import StepCheckpoint
 from brands.geox.collect_product_links import collect_all_product_links
 from channels.jingya.ingest.import_txt_to_db import import_txt_to_db_supplier
 from channels.jingya.export.generate_publication_excel_shoes import generate_publication_excels
@@ -42,28 +43,31 @@ def run_script(filename: str):
     subprocess.run(["python", path], check=True)
 
 def main():
-    print("\n🟡 Step: 1️⃣ 清空 TXT + 发布目录")
-    backup_and_clear_brand_dirs(GEOX)
+    # 抓取阶段按步骤记断点：runner 判定卡死重试时，跳过本轮已完成的步骤
+    ck = StepCheckpoint("geox")
 
-    print("\n🟡 Step: 2️⃣ 抓取商品链接")
-    collect_all_product_links()
+    ck.run("clear", "1️⃣ 清空 TXT + 发布目录", backup_and_clear_brand_dirs, GEOX)
 
-    print("\n🟡 Step: 3️⃣ 抓取商品信息")
-    fetch_all_product_info(max_workers=2)
+    ck.run("links", "2️⃣ 抓取商品链接", collect_all_product_links)
 
-    print("\n🟡 Step: 3️⃣ 将鲸牙存在但TXT中不存在的商品抓一遍")
-    missing_product_link = r"D:\TB\Products\geox\publication\missing_product_links.txt";
-    generate_missing_links_for_brand("geox",missing_product_link )
-    if os.path.exists(missing_product_link):
-        fetch_all_product_info(missing_product_link)
+    ck.run("fetch", "3️⃣ 抓取商品信息", fetch_all_product_info, max_workers=2)
 
-    print("\n🟡 Step: 3️⃣ 找出TXT中价格/库存全空的商品（网络原因导致抓取失败），重新抓一遍")
-    empty_product_link = generate_empty_product_links_for_brand("geox")
-    if empty_product_link.exists() and empty_product_link.stat().st_size > 0:
-        fetch_all_product_info(str(empty_product_link))
-    else:
-        print("  - 无空数据商品，跳过")
+    def fetch_missing():
+        missing_product_link = r"D:\TB\Products\geox\publication\missing_product_links.txt"
+        generate_missing_links_for_brand("geox", missing_product_link)
+        if os.path.exists(missing_product_link):
+            fetch_all_product_info(missing_product_link)
+    ck.run("fetch_missing", "3️⃣ 将鲸牙存在但TXT中不存在的商品抓一遍", fetch_missing)
 
+    def fetch_empty():
+        empty_product_link = generate_empty_product_links_for_brand("geox")
+        if empty_product_link.exists() and empty_product_link.stat().st_size > 0:
+            fetch_all_product_info(str(empty_product_link))
+        else:
+            print("  - 无空数据商品，跳过")
+    ck.run("fetch_empty", "3️⃣ 找出TXT中价格/库存全空的商品（网络原因导致抓取失败），重新抓一遍", fetch_empty)
+
+    # ── 以下步骤（导入 → 绑定 → 导出）都很快且前后依赖，重试时总是从这里整体重跑 ──
     print("\n🟡 Step: 4️⃣ 导入 TXT → 数据库，如果库存低于2的直接设置成0")
     import_txt_to_db_supplier("geox")  # ✅ 新逻辑
 

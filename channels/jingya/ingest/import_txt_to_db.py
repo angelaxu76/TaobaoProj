@@ -25,6 +25,14 @@ except Exception:
 
 MIN_STOCK_THRESHOLD = 2  # 小于该值的库存将置为0
 
+# 进度日志：数据量大时持续有输出，避免被 ops/_jingya_runner.py 的看门狗误判卡死
+PROGRESS_EVERY_FILES = 200    # 每解析多少个 TXT 打一次进度
+PROGRESS_EVERY_ROWS = 5000    # 价格计算每多少条打一次进度
+INSERT_CHUNK_ROWS = 5000      # 每写入多少条打一次进度
+# 数据库超时：真的卡住时尽快报错，而不是无限等待
+DB_CONNECT_TIMEOUT_SEC = 30
+DB_LOCK_TIMEOUT_SEC = 120
+
 def _safe_float(x) -> float:
     try:
         v = float(x)
@@ -76,21 +84,30 @@ def import_txt_to_db_supplier(brand_name: str):
     table_name = config["TABLE_NAME"]
 
     # 1️⃣ 解析 TXT
+    txt_files = list(Path(txt_dir).glob("*.txt"))
+    total_files = len(txt_files)
+    print(f"📂 [{brand_name.upper()}] 开始解析 TXT：{total_files} 个文件（{txt_dir}）", flush=True)
     parsed_records = []
-    for file in Path(txt_dir).glob("*.txt"):
+    for i, file in enumerate(txt_files, 1):
         recs = jingya_parse_txt_file(file)
         if recs:
             parsed_records.extend(recs)
+        if i % PROGRESS_EVERY_FILES == 0 or i == total_files:
+            print(f"   解析进度 {i}/{total_files}，累计 {len(parsed_records)} 条SKU", flush=True)
 
     if not parsed_records:
         print("⚠️ 没有可导入的数据")
+        log_fp.close()
         return
 
-    print(f"📥 共准备导入 {len(parsed_records)} 条记录")
+    print(f"📥 共准备导入 {len(parsed_records)} 条记录", flush=True)
 
     # 2️⃣ 重组插入数据
     enriched = []
-    for t in parsed_records:
+    total_records = len(parsed_records)
+    for idx, t in enumerate(parsed_records, 1):
+        if idx % PROGRESS_EVERY_ROWS == 0:
+            print(f"   价格计算进度 {idx}/{total_records}", flush=True)
         (product_code, product_url, size, gender,
          ean, stock_count, original_price_gbp, discount_price_gbp, is_published,
          product_description, product_title, style_category, color_en,
@@ -156,8 +173,12 @@ def import_txt_to_db_supplier(brand_name: str):
     # 3️⃣ 安全校验：TRUNCATE 前检查编码重叠率，防止抓取数据错误导致库存清零
     _OVERLAP_THRESHOLD = 0.25  # 低于25%视为异常
     _MIN_DB_CODES = 30         # 数据库编码数量低于此值时跳过检查（首次导入）
+    log_fp.close()
+    print(f"🧮 价格计算完成 {len(enriched)} 条（明细：{log_path}）", flush=True)
+
     new_codes = {r[0] for r in enriched if r[0]}
-    _conn_check = psycopg2.connect(**pg_config)
+    print(f"🔌 连接数据库做编码重叠检查…", flush=True)
+    _conn_check = psycopg2.connect(**pg_config, connect_timeout=DB_CONNECT_TIMEOUT_SEC)
     with _conn_check:
         with _conn_check.cursor() as _cur:
             _cur.execute(f"SELECT DISTINCT product_code FROM {table_name} WHERE product_code IS NOT NULL")
@@ -171,15 +192,18 @@ def import_txt_to_db_supplier(brand_name: str):
             print(f"🚨 导入中止：编码重叠率 {rate:.0%} 低于安全阈值 {_OVERLAP_THRESHOLD:.0%}，疑似抓取数据异常")
             print(f"   TXT 编码样例: {sorted(new_codes)[:5]}")
             print(f"   DB  编码样例: {sorted(existing_db_codes)[:5]}")
-            log_fp.close()
             return
 
     # 4️⃣ 入库
-    conn = psycopg2.connect(**pg_config)
+    conn = psycopg2.connect(**pg_config, connect_timeout=DB_CONNECT_TIMEOUT_SEC)
     with conn:
         with conn.cursor() as cur:
+            # 表被其它会话锁住时最多等这么久，超时直接报错退出（由 runner 重试），
+            # 而不是无限等待、静默挂住被看门狗判死后整轮重抓
+            cur.execute(f"SET LOCAL lock_timeout = '{DB_LOCK_TIMEOUT_SEC}s'")
+            print(f"🔒 TRUNCATE {table_name}（锁等待上限 {DB_LOCK_TIMEOUT_SEC}s）…", flush=True)
             cur.execute(f"TRUNCATE TABLE {table_name}")
-            print(f"🧹 已清空表 {table_name}")
+            print(f"🧹 已清空表 {table_name}", flush=True)
 
             sql = f"""
                 INSERT INTO {table_name} (
@@ -192,8 +216,12 @@ def import_txt_to_db_supplier(brand_name: str):
                 )
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
-            execute_batch(cur, sql, enriched, page_size=500)
-            print(f"✅ [{brand_name.upper()}] 数据已写入 {table_name}")
+            total = len(enriched)
+            for start in range(0, total, INSERT_CHUNK_ROWS):
+                chunk = enriched[start:start + INSERT_CHUNK_ROWS]
+                execute_batch(cur, sql, chunk, page_size=500)
+                print(f"   写入进度 {min(start + INSERT_CHUNK_ROWS, total)}/{total}", flush=True)
+            print(f"✅ [{brand_name.upper()}] 数据已写入 {table_name}", flush=True)
 
             # 4️⃣ 检查缺失 product_code
             cur.execute(f"SELECT DISTINCT product_code FROM {table_name}")
