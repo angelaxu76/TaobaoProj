@@ -94,7 +94,7 @@ def export_jiangya_channel_prices(
     brand: str,
     output_dir: Optional[str] = None,
     exclude_excel_file: Optional[str] = None,
-    chunk_size: int = 400,
+    chunk_size: int = 100,
     exchange_rate: float = 9.6,
     delivery_cost: float = 7,
     untaxed_margin: float = 1.13,
@@ -317,7 +317,7 @@ def export_channel_price_by_sku(
     brand: str,
     output_excel_path: str,
     exclude_excel_file: str = None,
-    chunk_size: int = 200,
+    chunk_size: int = 100,
     filter_txt_file: str = None,
 ):
     """

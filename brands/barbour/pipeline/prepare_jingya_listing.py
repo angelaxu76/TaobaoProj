@@ -536,7 +536,7 @@ def run_d_export():
     _step("导出价格 Excel → 用于鲸芽批量更新价格")
     t = time.time()
     try:
-        export_jiangya_channel_prices(brand="barbour", output_dir=PRICE_EXPORT_DIR, exclude_excel_file=price_exclude_file, chunk_size=200)
+        export_jiangya_channel_prices(brand="barbour", output_dir=PRICE_EXPORT_DIR, exclude_excel_file=price_exclude_file, chunk_size=100)
         _ok(f"价格 Excel 已生成：{PRICE_EXPORT_DIR}", time.time() - t)
     except Exception as e:
         _fail("D-export_price", e)

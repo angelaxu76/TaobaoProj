@@ -89,7 +89,7 @@ def main():
     price_dest_excel = JINGYA_PRICE_EXPORT_DIR
     exclude_exccel = r"D:\TB\Products\geox\document\exclude.xlsx"
     # export_jiangya_channel_prices("geox",price_dest_excel,exclude_exccel)
-    export_jiangya_channel_prices("geox",price_dest_excel,chunk_size=200)
+    export_jiangya_channel_prices("geox",price_dest_excel,chunk_size=100)
 
 
     generate_price_excels_bulk(

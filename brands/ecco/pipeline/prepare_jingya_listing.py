@@ -82,7 +82,7 @@ def main():
 
     print("\n🟡 Step: 6️⃣ 生成鲸芽【价格更新】Excel")
     price_dest_excel = JINGYA_PRICE_EXPORT_DIR
-    export_jiangya_channel_prices("ecco", price_dest_excel,chunk_size=200)
+    export_jiangya_channel_prices("ecco", price_dest_excel,chunk_size=100)
 
     print("\n🟡 Step: 7️⃣ 为新品生成【鲸芽上新模板】Excel")
     generate_publication_excels("ecco")

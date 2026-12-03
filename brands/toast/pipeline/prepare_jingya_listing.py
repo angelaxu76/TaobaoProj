@@ -83,7 +83,7 @@ def main():
     export_stock_excel("toast", stock_dest_excel_folder, exclude_excel_file=stock_exclude_path("toast"))
 
     print("\n🟡 Step: 6️⃣ 导出价格用于更新")
-    export_jiangya_channel_prices("toast", JINGYA_PRICE_EXPORT_DIR, chunk_size=200)
+    export_jiangya_channel_prices("toast", JINGYA_PRICE_EXPORT_DIR, chunk_size=100)
 
     print("\n🟡 Step: 6️⃣为新品创建excel用于鲸芽侧发布（服装全品类）")
     generate_publication_excels_clothing("toast", all_categories=True, infer_attributes=True)

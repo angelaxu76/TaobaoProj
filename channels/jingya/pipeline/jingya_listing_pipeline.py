@@ -69,7 +69,7 @@ def step_export_stock_excel(brand: str, output_folder: str):
 
 
 def step_export_price_excel(brand: str, output_folder: str,
-                             chunk_size: int = 300, exchange_rate: float = 9.4):
+                             chunk_size: int = 100, exchange_rate: float = 9.4):
     """Step 9：导出鲸芽价格更新 Excel"""
     export_jiangya_channel_prices(brand, output_folder,
                                    chunk_size=chunk_size, exchange_rate=exchange_rate)

@@ -117,7 +117,7 @@ def main():
     export_stock_excel("clarks", stock_dest_excel_folder, exclude_excel_file=stock_exclude_path("clarks"))
 
     price_dest_excel = JINGYA_PRICE_EXPORT_DIR
-    export_jiangya_channel_prices("clarks",price_dest_excel,chunk_size=200)
+    export_jiangya_channel_prices("clarks",price_dest_excel,chunk_size=100)
 
     print("\\n🟡 Step: 6️⃣生成发布产品的excel")
     generate_publication_excels("clarks")
