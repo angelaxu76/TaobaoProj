@@ -103,7 +103,7 @@ RUN_CUT_FACESWAP = True   # 2. 换脸图 linkfox_output → 抠图白底正方�
 RUN_CUT_DETAIL   = True   # 3. 适合抠图的 classify/detail → 抠图白底正方形 → linkfox_processed
 RUN_CUT_FLAT     = True   # 4. 平铺图 classify/平铺 → 抠图白底正方形 → linkfox_processed，
                           #    再把每款编号最小的一张输出图改名为 {code}_details，
-                          #    按 IMAGE_RENAME_PRIORITY 排到第 2 位（平铺目录里的原图不改名）
+                          #    按 IMAGE_RENAME_PRIORITY 排到第 1 位（平铺目录里的原图不改名）
 RUN_COPY_HARD    = True   # 5. 不适合抠图的 classify/detail_difficult → 原样复制到 linkfox_processed
 RUN_RENAME       = True   # 6. 按 image_priority_config 改名为 {code}__1/__2/...（HTML 选图依赖）
 RUN_MERGE        = True   # 7. 合并宽图 → image_merged

@@ -9,7 +9,7 @@ Barbour 图片流水线 step4：抠图 → 汇总 → 按优先级改名 → 生
   2. RUN_CUT_FACESWAP  换脸图 linkfox_output → 抠图白底正方形 → linkfox_processed
   3. RUN_CUT_DETAIL    适合抠图的 classify/detail → 抠图白底正方形 → linkfox_processed
   4. RUN_CUT_FLAT      平铺图 classify/平铺 → 抠图白底正方形 → linkfox_processed，
-                       再把每款编号最小的一张输出图改名为 {code}_details（排第 2 位）
+                       再把每款编号最小的一张输出图改名为 {code}_details（改名后排第 1 位）
   5. RUN_COPY_HARD     不适合抠图的 classify/detail_difficult → 原样复制到 linkfox_processed
   6. RUN_RENAME        按 IMAGE_RENAME_PRIORITY 改名为 {code}__1/__2/...（HTML 选图依赖）
   7. RUN_MERGE         合并宽图
