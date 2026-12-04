@@ -58,6 +58,11 @@ def video_dir(brand: str, root: Path | None = None) -> Path:
     return Path(cfg.get("VIDEO_DIR", Path(cfg["BASE"]) / "document" / "video"))
 
 
+def brand_aspect(brand: str) -> str:
+    """品牌默认画幅：品牌配置 VIDEO_ASPECT（cfg/brands/{品牌}.py），没配 = 1:1。"""
+    return BRAND_CONFIG[brand].get("VIDEO_ASPECT", "1:1")
+
+
 def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str] | None = None,
                 style: VideoStyle | None = None, copy_mode: str = "safe", use_ai: bool = True,
                 reuse: dict | None = None, limit: int | None = None, workers: int = 4, overwrite: bool = False,
@@ -79,6 +84,8 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
         if not folder.is_dir():
             print(f"⚠️ [{brand}] 图片目录不存在：{folder}")
             continue
+        b_style = replace(style, aspect=style.aspect or brand_aspect(brand))   # 显式指定的画幅优先
+        print(f"🎞️ [{brand}] 画幅 {b_style.aspect}（{b_style.frame_size[0]}x{b_style.frame_size[1]}）")
         imgs = scan_images(folder)
         wanted = sorted(imgs) if codes is None else [str(c).strip().upper() for c in codes]
         if codes is None and limit is not None:
@@ -102,8 +109,8 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
             out = video_dir(brand, out_root) / f"{p.product_code}_video.mp4"
             texts = [r.get(f, "") for f in CAPTION_FIELDS]
             track, start = music.pick(p.product_code)
-            p_style = replace(style, music=track, music_start=start)
-            records.append((p, r, out, len(pics[:style.max_images]), track, start))
+            p_style = replace(b_style, music=track, music_start=start)
+            records.append((p, r, out, len(pics[:style.max_images]), track, start, b_style.aspect))
             if overwrite or not out.exists():
                 jobs.append((pics, texts, out, p_style))
 
@@ -123,15 +130,15 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
             if i % 10 == 0 or i == len(jobs):
                 print(f"   … {i}/{len(jobs)}")
 
-    store_items = build_store_items([p for p, *_ in records], stores)
+    store_items = build_store_items([rec[0] for rec in records], stores)
     rows = [{
         "品牌": p.brand, "渠道产品ID": p.channel_product_id, "商品编码": p.product_code,
         **{STORE_ID_PREFIX + s.folder: ",".join(s.get(p.product_code)) for s in store_items},
         "视频文件": str(out), "状态": "失败：" + failed[out] if out in failed else ("已生成" if out.exists() else "缺失"),
-        "图片数": n, "时长(秒)": style.duration,
+        "图片数": n, "画幅": aspect, "时长(秒)": style.duration,
         "背景音乐": Path(track).name if track else "（静音）", "音乐起点(秒)": start if track else "",
         **{k: r.get(f, "") for k, f in zip(["短标题", "卖点1", "卖点2", "推荐理由"], CAPTION_FIELDS)},
-    } for p, r, out, n, track, start in records]
+    } for p, r, out, n, track, start, aspect in records]
     paths = []
     stamp = f"{datetime.now():%Y%m%d_%H%M}"
     for brand, df in pd.DataFrame(rows).groupby("品牌", sort=False):   # 每个品牌一份清单，放在该品牌视频目录

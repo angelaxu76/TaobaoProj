@@ -1,5 +1,5 @@
 """
-生成淘宝主图视频（1:1、默认 15 秒），图片来自各品牌 IMAGE_PROCESS 目录（如 D:\\TB\\Products\\ecco\\publication\\image_process）。
+生成淘宝主图视频（默认 1:1、15 秒），图片来自各品牌 IMAGE_PROCESS 目录（如 D:\\TB\\Products\\ecco\\publication\\image_process）。
 
 画面：每张图缓慢推近/拉远，交叉淡化；字幕依次为 短标题 → 卖点1 → 卖点2 → 推荐理由（同文案脚本）。
 输出：各品牌自己的目录 D:\\TB\\Products\\{品牌}\\document\\video\\
@@ -22,7 +22,9 @@ BRANDS = ["ecco"]
 CODES_EXCEL: Path | None = None        # 只做 Excel 里的商品（列：商品编码 或 渠道产品ID）；None = 图片目录里的全部商品
 REUSE_EXCEL: Path | None = None        # 审核修改过的 商品文案_*.xlsx：字幕直接用里面的文案
 COPY_MODE = "safe"                     # 没有 REUSE_EXCEL 时现场生成文案：safe = 保守（推荐）；ai = AI 撰写
-DURATION = 15                          # 秒，淘宝建议 30 秒以内
+DURATION = 15                          # 秒，淘宝要求 5~60 秒（超出直接报错）
+ASPECT: str | None = None              # 画幅 "16:9" / "1:1" / "3:4"；None = 按品牌配置 VIDEO_ASPECT
+                                       # （可在 cfg/brands/{品牌}.py 加 "VIDEO_ASPECT": "3:4" 单独指定；目前都没配 = 全部 1:1）
 MUSIC: str | None = r"D:\music"       # 音乐文件太大不进 git，每台机器（含虚拟机）各自放一份到 D:\music
                                        # 背景音乐：文件夹 = 每个视频从里面挑一首（按商品编码固定，重做不变）；
                                        # 单个文件 = 全部用这首；None = 静音。请只放可商用的音乐
@@ -47,7 +49,7 @@ def generate_videos_for_codes_file(brand: str, code_file) -> list[Path]:
     return make_videos(
         [brand],
         codes=read_code_file(code_file),
-        style=style_with(duration=DURATION, music=MUSIC),
+        style=style_with(duration=DURATION, music=MUSIC, aspect=ASPECT),
         copy_mode=COPY_MODE,
         workers=WORKERS, overwrite=OVERWRITE, stores=STORES,
     )
@@ -57,7 +59,7 @@ if __name__ == "__main__":
     make_videos(
         BRANDS,
         codes=read_codes(CODES_EXCEL) if CODES_EXCEL else None,
-        style=style_with(duration=DURATION, music=MUSIC),
+        style=style_with(duration=DURATION, music=MUSIC, aspect=ASPECT),
         copy_mode=COPY_MODE,
         reuse=read_copy_excel(REUSE_EXCEL) if REUSE_EXCEL else None,
         limit=LIMIT, workers=WORKERS, overwrite=OVERWRITE, stores=STORES,

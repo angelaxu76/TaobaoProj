@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-图片 → 1:1 主图视频。
+图片 → 主图视频（画幅 16:9 / 1:1 / 3:4，见 VideoStyle.aspect）。
 
 每张图停留同样时长并缓慢推近/拉远，图与图之间交叉淡化；
 字幕按顺序分配到各段图片：短标题 → 卖点1 → 卖点2 → 推荐理由（图片少时从后往前省略）。
@@ -19,9 +19,15 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 
+# 淘宝主图视频投稿要求：画幅 16:9 / 1:1 / 3:4，时长 5 秒 ~ 1 分钟，大小 ≤ 1.5G（15 秒 1080p 约 10MB，不会超）
+ASPECTS = {"16:9": (16, 9), "1:1": (1, 1), "3:4": (3, 4)}
+MIN_DURATION, MAX_DURATION = 5.0, 60.0
+
+
 @dataclass
 class VideoStyle:
-    size: int = 1080                 # 1:1 边长
+    aspect: str | None = None        # "16:9" / "1:1" / "3:4"；None = 用品牌配置 VIDEO_ASPECT（没配则 1:1）
+    base: int = 1080                 # 短边像素：1:1 → 1080x1080，16:9 → 1920x1080，3:4 → 1080x1440
     fps: int = 30
     duration: float = 15.0           # 总时长（秒）
     max_images: int = 6
@@ -37,6 +43,24 @@ class VideoStyle:
     music: str | None = None         # 背景音乐文件（mp3/m4a）；None = 静音音轨
     music_start: float = 0.0         # 从音乐第几秒开始
     music_volume: float = 0.8
+
+    def __post_init__(self):
+        if self.aspect is not None and self.aspect not in ASPECTS:
+            raise ValueError(f"画幅只能是 {' / '.join(ASPECTS)}，收到：{self.aspect}")
+        if not MIN_DURATION <= self.duration <= MAX_DURATION:
+            raise ValueError(f"时长需在 {MIN_DURATION:g}~{MAX_DURATION:g} 秒之间（淘宝要求），收到：{self.duration}")
+
+    @property
+    def frame_size(self) -> tuple[int, int]:
+        """(宽, 高)，均为偶数（yuv420p 要求）。"""
+        aw, ah = ASPECTS[self.aspect or "1:1"]
+        w, h = (self.base * aw // ah, self.base) if aw >= ah else (self.base, self.base * ah // aw)
+        return w // 2 * 2, h // 2 * 2
+
+    @property
+    def scale(self) -> float:
+        """字号、边距按短边相对 1080 等比缩放。"""
+        return self.base / 1080
 
 
 MUSIC_EXTS = {".mp3", ".m4a", ".aac", ".wav", ".flac", ".ogg"}
@@ -65,32 +89,36 @@ def media_duration(path: Path) -> float:
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3)) if m else 0.0
 
 
-def _load_square(path: Path, size: int) -> np.ndarray:
-    """读图并放进正方形画布（非正方形用图片四角的平均色补边），返回 RGB uint8。"""
+def _load_fit(path: Path, out_w: int, out_h: int) -> np.ndarray:
+    """读图并完整放进 out_w x out_h 比例的画布（多出的部分用图片四角的平均色补边），返回 RGB uint8。"""
     im = Image.open(path).convert("RGB")
     w, h = im.size
     arr = np.asarray(im)
     corners = np.concatenate([arr[:5, :5], arr[:5, -5:], arr[-5:, :5], arr[-5:, -5:]]).reshape(-1, 3)
     bg = tuple(int(x) for x in corners.mean(axis=0))
-    side = max(w, h)
-    canvas = Image.new("RGB", (side, side), bg)
-    canvas.paste(im, ((side - w) // 2, (side - h) // 2))
-    return np.asarray(canvas.resize((size, size), Image.LANCZOS))
+    if w * out_h >= h * out_w:          # 图比画布"宽"：宽对齐，上下补边
+        cw, ch = w, max(h, round(w * out_h / out_w))
+    else:                               # 图比画布"高"：高对齐，左右补边
+        cw, ch = max(w, round(h * out_w / out_h)), h
+    canvas = Image.new("RGB", (cw, ch), bg)
+    canvas.paste(im, ((cw - w) // 2, (ch - h) // 2))
+    return np.asarray(canvas.resize((out_w, out_h), Image.LANCZOS))
 
 
 def _caption(text: str, style: VideoStyle, title: bool) -> tuple[np.ndarray, np.ndarray] | None:
     """字幕层：返回 (RGB, alpha 0~1)，尺寸同画面。"""
     if not text:
         return None
-    s = style.size
-    font = ImageFont.truetype(style.font_path, style.title_font_size if title else style.font_size)
-    layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    w, h = style.frame_size
+    k = style.scale
+    font = ImageFont.truetype(style.font_path, round((style.title_font_size if title else style.font_size) * k))
+    layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
     x0, y0, x1, y1 = draw.textbbox((0, 0), text, font=font)
     tw, th = x1 - x0, y1 - y0
-    pad_x, pad_y = 44, 26
+    pad_x, pad_y = round(44 * k), round(26 * k)
     bw, bh = tw + pad_x * 2, th + pad_y * 2
-    bx, by = (s - bw) // 2, s - style.text_bottom - bh
+    bx, by = (w - bw) // 2, h - round(style.text_bottom * k) - bh
     draw.rounded_rectangle((bx, by, bx + bw, by + bh), radius=bh // 2, fill=style.box_color)
     draw.text((bx + pad_x - x0, by + pad_y - y0), text, font=font, fill=style.text_color)
     arr = np.asarray(layer).astype(np.float32)
@@ -98,9 +126,9 @@ def _caption(text: str, style: VideoStyle, title: bool) -> tuple[np.ndarray, np.
 
 
 def _zoom(img: np.ndarray, scale: float) -> np.ndarray:
-    s = img.shape[0]
-    m = cv2.getRotationMatrix2D((s / 2, s / 2), 0, scale)
-    return cv2.warpAffine(img, m, (s, s), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    h, w = img.shape[:2]
+    m = cv2.getRotationMatrix2D((w / 2, h / 2), 0, scale)
+    return cv2.warpAffine(img, m, (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
 def assign_captions(texts: list[str], n_images: int) -> list[str]:
@@ -117,13 +145,13 @@ def render_video(images: list[Path], texts: list[str], out_path: Path, style: Vi
     images = images[:style.max_images]
     if not images:
         raise ValueError("没有图片")
-    s, fps = style.size, style.fps
+    (w, h), fps = style.frame_size, style.fps
     frames_total = int(round(style.duration * fps))
     n = len(images)
     seg = frames_total / n
     fade_f = max(1, int(style.fade * fps))
 
-    pics = [_load_square(p, s).astype(np.float32) for p in images]
+    pics = [_load_fit(p, w, h).astype(np.float32) for p in images]
     caps_text = assign_captions(texts, n)
     caps = {t: _caption(t, style, title=(t == texts[0])) for t in set(caps_text) if t}
 
@@ -136,7 +164,7 @@ def render_video(images: list[Path], texts: list[str], out_path: Path, style: Vi
     afilter = (["-af", f"volume={style.music_volume},afade=t=in:st=0:d=0.5,"
                        f"afade=t=out:st={max(0, style.duration - 1.5)}:d=1.5"] if style.music else [])
     cmd = [ffmpeg, "-y", "-loglevel", "error",
-           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{s}x{s}", "-r", str(fps), "-i", "-",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
            *audio, "-map", "0:v", "-map", "1:a", *afilter,
            "-c:v", "libx264", "-preset", "medium", "-crf", str(style.crf), "-pix_fmt", "yuv420p",
            "-c:a", "aac", "-b:a", "128k", "-t", f"{style.duration:.2f}", "-movflags", "+faststart", str(tmp)]
