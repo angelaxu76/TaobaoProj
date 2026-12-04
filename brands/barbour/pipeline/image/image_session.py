@@ -29,7 +29,7 @@ IMAGE_PROCESS    = BARBOUR["IMAGE_PROCESS"]                  # linkfox_processed
 # ══════════════════════════════════════════════════════════════════
 #  step1：下载 / 选图 / 人物分类
 # ══════════════════════════════════════════════════════════════════
-RUN_DOWNLOAD     = True    # 从官网下载 + 防指纹 + 按编码入长期库
+RUN_DOWNLOAD     = False    # 从官网下载 + 防指纹 + 按编码入长期库
 FORCE_REDOWNLOAD = False   # True = 长期库里已有的编码也重新下载
 RUN_SELECT       = True    # 按 codes.xlsx 从长期库选图
 RUN_CLASSIFY     = True    # 人物 / 细节分类
