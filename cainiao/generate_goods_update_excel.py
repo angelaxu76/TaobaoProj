@@ -4,7 +4,7 @@ import pandas as pd
 import psycopg2
 from pathlib import Path
 from config import BRAND_CONFIG
-from common.product.size_utils import clean_size_for_barbour
+from cainiao.barbour_goods_type import clean_barbour_size
 from cainiao.barbour_goods_type import build_barbour_goods_name, get_package_spec
 from cainiao.generate_binding_goods_excel import _parse_code_size_from_goods_name, _fetch_maps
 from cainiao import toast_goods_type
@@ -82,7 +82,7 @@ def export_goods_excel_from_db(brand: str, goods_dir: Path, group_size: int = 50
                 FROM barbour_products
             """)
             for code, sz, gender, title, cat, style_name in cur.fetchall():
-                key = (str(code), clean_size_for_barbour(str(sz)))
+                key = (str(code), clean_barbour_size(str(sz)))
                 prod[key] = {"gender": gender, "title": title, "category": cat, "style_name": style_name}
         elif brand.lower() == "toast":
             pass   # 见下方 toast_map（按编码取，不按尺码）
@@ -132,7 +132,7 @@ def export_goods_excel_from_db(brand: str, goods_dir: Path, group_size: int = 50
             size_raw = item_to_code_size.get(ch_item, ("", ""))[1] or "ONESIZE"
 
         if brand.lower() == "barbour":
-            size_norm = clean_size_for_barbour(size_raw)
+            size_norm = clean_barbour_size(size_raw)
             info = prod.get((color_code, size_norm))
             if info is None:
                 # fallback：同编码取第一条

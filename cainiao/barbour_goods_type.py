@@ -56,6 +56,23 @@ PACKAGE_SPEC_BY_TYPE: Dict[str, Dict[str, int]] = {
 PACKAGE_SPEC_BY_TYPE["兜帽"] = PACKAGE_SPEC_BY_TYPE["帽子"]
 
 
+_SIZE_NOTE_RE = re.compile(r"\s*[（(][^）)]*[）)]\s*")
+
+
+def strip_size_note(raw_size: str) -> str:
+    """去掉尺码里的括号说明：'L（58-60cm）' → 'L'，'XL（60cm以上）' → 'XL'"""
+    return _SIZE_NOTE_RE.sub("", str(raw_size or "")).strip()
+
+
+def clean_barbour_size(raw_size: str) -> str:
+    """
+    clean_size_for_barbour 前先去掉括号说明：帽子尺码如 'L（58-60cm）' / 'XL（60cm以上）'，
+    直接清洗会被误识别成 '8' / '54'，去括号后得到 'L' / 'XL'，才能和 barbour_products 对上。
+    """
+    from common.product.size_utils import clean_size_for_barbour
+    return clean_size_for_barbour(strip_size_note(raw_size))
+
+
 def _prefix(code: str) -> str:
     return (code or "").strip().upper()[:3]
 

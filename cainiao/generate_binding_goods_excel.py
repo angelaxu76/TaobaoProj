@@ -10,7 +10,7 @@ import openpyxl
 from pathlib import Path
 from typing import Dict, Tuple
 from config import BRAND_CONFIG, PGSQL_CONFIG
-from common.product.size_utils import clean_size_for_barbour
+from cainiao.barbour_goods_type import clean_barbour_size, strip_size_note
 from cainiao.barbour_goods_type import build_barbour_goods_name
 from cainiao.toast_goods_type import build_toast_goods_name, fetch_toast_products
 
@@ -134,7 +134,7 @@ def _fetch_barbour_products(pgcfg: Dict) -> Dict[Tuple[str, str], Dict[str, str]
                 FROM barbour_products
             """)
             for code, sz, gender, title, cat, style_name in cur.fetchall():
-                key = (str(code or ""), clean_size_for_barbour(str(sz or "")))
+                key = (str(code or ""), clean_barbour_size(str(sz or "")))
                 m[key] = {"gender": gender, "title": title, "category": cat, "style_name": style_name}
     finally:
         conn.close()
@@ -299,10 +299,11 @@ def generate_channel_binding_excel(brand: str, goods_dir: Path, debug: bool = Tr
     unbound_df["_code"] = unbound_df["_code"].fillna("").astype(str).map(_alnum)
 
     # A) 清洗后的尺码（用于名称/DB匹配）
-    unbound_df["_size_norm"] = unbound_df["_size_raw"].fillna("").astype(str).apply(clean_size_for_barbour)
+    unbound_df["_size_norm"] = unbound_df["_size_raw"].fillna("").astype(str).apply(clean_barbour_size)
 
-    # B) 原始尺码（用于外部渠道商品ID，不改变大小写，仅去掉首尾空格）
-    unbound_df["_size_id"] = unbound_df["_size_raw"].fillna("").astype(str).str.strip()
+    # B) 原始尺码（用于外部渠道商品ID，不改变大小写，仅去掉括号说明和首尾空格）
+    #    帽子尺码 'L（58-60cm）' → 'L'，否则 ID 会变成 MHA0665OL15L5860cm
+    unbound_df["_size_id"] = unbound_df["_size_raw"].fillna("").astype(str).map(strip_size_note)
 
     # 生成 *外部渠道商品ID = 原始编码 + 原始尺码，整体 alnum 清洗（示例：MWX0339NY91 + 2XL → MWX0339NY912XL）
     unbound_df["*外部渠道商品ID"] = (unbound_df["_code"] + unbound_df["_size_id"]).apply(

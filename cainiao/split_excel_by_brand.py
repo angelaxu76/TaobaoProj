@@ -1,8 +1,10 @@
 import re
+from functools import lru_cache
+
 import pandas as pd
 from pathlib import Path
 
-from config import DOWNLOADS_DIR
+from config import DOWNLOADS_DIR, BRAND_CONFIG
 
 # 包含 "颜色分类:CODE;尺码:XX" 格式数据的列名
 PRODUCT_NAME_COL = "货品名称"
@@ -21,16 +23,33 @@ def _extract_code(product_name: str) -> str | None:
       - '颜色分类:CODE;尺码:XX'  （鞋类：ecco / clarks / camper）
       - '颜色:CODE;尺码:XX'      （服装类：barbour 衣服）
       - '主要颜色:CODE;尺码:XX'  （barbour 另一种格式）
-    不以上述前缀开头时返回 None（已处理行，归入 other）。
+    颜色字段也可能在尺码之后，如 '尺码:L（58-60cm）;颜色分类:CODE'（barbour 帽子）。
+    已处理行（货品名称已改成正式名称）：'TOAST女装衬衫LLTWS03BLBE尺码S'，取 "尺码" 前的编码。
+    都不匹配时返回 None（归入 other）。
     """
     s = str(product_name).strip()
-    m = re.match(r"(?:主要颜色|颜色分类|颜色):([^;]+)", s)
-    return m.group(1).strip() if m else None
+    m = re.search(r"(?:^|;)\s*(?:主要颜色|颜色分类|颜色):([^;]+)", s)
+    if m:
+        return m.group(1).strip()
+    m = re.search(r"([A-Za-z0-9][A-Za-z0-9\-]*)尺码", s)
+    return m.group(1) if m else None
+
+
+@lru_cache(maxsize=1)
+def _toast_codes() -> frozenset[str]:
+    """TOAST 全部商品编码 = publication/TXT 目录下的 TXT 文件名（如 LLTWS03BLBE.txt）"""
+    txt_dir = Path(BRAND_CONFIG["toast"]["TXT_DIR"])
+    if not txt_dir.exists():
+        print(f"⚠ TOAST TXT 目录不存在，只按编码格式判断：{txt_dir}")
+        return frozenset()
+    return frozenset(p.stem.upper() for p in txt_dir.glob("*.txt"))
 
 
 def _detect_brand(code: str) -> str:
     """
-    根据编码格式判断品牌：
+    根据编码判断品牌：
+      - 在 TOAST TXT 目录的编码清单里  → toast    （优先，最准确）
+      其余按编码格式：
       - 含 '-'                      → camper   (如 K201636-002, 25WNTSK-002)
       - 3字母+4数字+2字母+2~3数字     → barbour  (如 MOL0726GN87, LBA0433BR71)
       - 5字母+2数字+4字母             → toast    (如 WTRWS14OLLE, LTRWW09CHAR)
@@ -41,6 +60,8 @@ def _detect_brand(code: str) -> str:
       - 16位字母数字、首字母开头        → geox     (如 U56MXB00022C1018, D654JF0TU11C1122)
       - 其他                         → other
     """
+    if code.strip().upper() in _toast_codes():
+        return "toast"
     if "-" in code:
         return "camper"
     if re.fullmatch(r"[A-Za-z]{3}\d{4}[A-Za-z]{2}\d{2,3}", code):
@@ -61,8 +82,9 @@ def split_excel_by_brand(input_path: str | Path, output_dir: str | Path) -> None
     将货品导出 Excel 按品牌拆分成多个文件。
 
     品牌判断逻辑（基于 "货品名称" 列）：
-      - 以 "颜色分类:" 开头 → 解析编码，按格式区分 camper / barbour / toast / ecco / clarks / geox / other
-      - 不以 "颜色分类:" 开头（已处理行）→ 直接归入 other，不重复解析
+      - 含 "颜色分类/颜色/主要颜色:CODE" → 解析编码
+      - 已处理行 "TOAST女装衬衫CODE尺码S"   → 取 "尺码" 前的编码
+      然后按 TOAST 编码清单 / 编码格式区分 camper / barbour / toast / ecco / clarks / geox / other
 
     Parameters
     ----------
