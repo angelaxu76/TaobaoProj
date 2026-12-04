@@ -100,6 +100,8 @@ def generate_safe(p: ProductInfo, category_cn: str) -> dict:
     mat = material_cn(p)
     color = color_phrase(p)
     feats = feature_phrases(p, category_cn)
+    if mat:   # 材质已写「蜡棉材质」时不再出「蜡棉面料」
+        feats = [f for f in feats if not f.startswith(mat.removesuffix("质")[:2])]
     parts1 = [x for x in ((f"{mat}材质" if len(mat) <= 3 else mat) if mat else "", color) if x]
     parts2, spare = feats[:2], feats[2:]
     while len(parts1) < 2 and spare:          # 材质/颜色缺的，用多出来的功能补

@@ -33,9 +33,9 @@ OUTPUT_DIR = Path(r"D:\TB\Products\creative")
 def read_codes(path: Path) -> list[str]:
     df = pd.read_excel(path, dtype=str)
     cols = {str(c).strip().lower(): c for c in df.columns}
-    col = cols.get("商品编码") or cols.get("渠道产品id")
+    col = cols.get("商品编码") or cols.get("渠道产品id") or cols.get("product_code")
     if col is None:
-        raise ValueError(f"❌ {path} 需要有「商品编码」或「渠道产品ID」列")
+        raise ValueError(f"❌ {path} 需要有「商品编码」「渠道产品ID」或「product_code」列")
     return df[col].dropna().astype(str).str.strip().tolist()
 
 

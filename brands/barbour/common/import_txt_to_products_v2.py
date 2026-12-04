@@ -136,6 +136,19 @@ def _extract_multiline_field(text: str, label_re: str) -> str | None:
     return parts[0].strip() if parts else None
 
 
+_NO_DATA = {"", "no data", "null", "none", "n/a"}
+
+
+def extract_material_feature(text: str) -> Dict[str, str]:
+    """TXT 的 Product Material / Feature 行 → {"product_material", "feature"}（No Data 不返回）。"""
+    out: Dict[str, str] = {}
+    for key, label in (("product_material", r'(?im)^Product\s+Material'), ("feature", r'(?im)^Feature')):
+        val = _extract_field(text, label)
+        if val and val.strip().lower() not in _NO_DATA:
+            out[key] = val.strip()
+    return out
+
+
 def _parse_sizes_from_product_size_line(text: str) -> List[str]:
     """统一模板：Product Size: 34:有货;36:无货;M:有货 ..."""
     line = _extract_field(text, r'(?i)Product\s+Size')
@@ -328,6 +341,9 @@ def parse_txt_file(filepath: Path, conn) -> List[Dict]:
     if cat:
         info["category"] = cat
 
+    # Product Material / Feature（可选，文案/视频卖点用：成分、功能）
+    info.update(extract_material_feature(text))
+
     # Product Size Detail（唯一来源）
     sizes = _parse_sizes_from_size_detail_line(text, info.get("product_code"))
     info["sizes"] = sizes
@@ -393,6 +409,9 @@ def parse_txt_file(filepath: Path, conn) -> List[Dict]:
             r["gender"] = info["gender"]
         if info.get("category"):
             r["category"] = info["category"]
+        for k in ("product_material", "feature"):
+            if info.get(k):
+                r[k] = info[k]
 
         # 轻量 enrich（不覆盖已有值）
         r = enrich_record_optional(r)
@@ -420,8 +439,9 @@ def insert_into_products(records: List[Dict], conn):
       (product_code, style_name, color, size,
        match_keywords_l1, match_keywords_l2,
        title, product_description, gender, category,
-       source_site, source_url, source_rank)
-    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+       source_site, source_url, source_rank,
+       product_material, feature)
+    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
     ON CONFLICT (product_code, size) DO UPDATE SET
        style_name = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN EXCLUDED.style_name ELSE barbour_products.style_name END,
        color      = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN EXCLUDED.color      ELSE barbour_products.color      END,
@@ -434,6 +454,9 @@ def insert_into_products(records: List[Dict], conn):
        product_description = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN COALESCE(EXCLUDED.product_description, barbour_products.product_description) ELSE barbour_products.product_description END,
        gender              = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN COALESCE(EXCLUDED.gender, barbour_products.gender) ELSE barbour_products.gender END,
        category            = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN COALESCE(EXCLUDED.category, barbour_products.category) ELSE barbour_products.category END,
+       -- 材质/特征：高优先级来源覆盖；低优先级来源只在库里为空时补
+       product_material    = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN COALESCE(EXCLUDED.product_material, barbour_products.product_material) ELSE COALESCE(barbour_products.product_material, EXCLUDED.product_material) END,
+       feature             = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN COALESCE(EXCLUDED.feature, barbour_products.feature) ELSE COALESCE(barbour_products.feature, EXCLUDED.feature) END,
        source_site         = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN EXCLUDED.source_site ELSE barbour_products.source_site END,
        source_url          = CASE WHEN EXCLUDED.source_rank <= barbour_products.source_rank THEN EXCLUDED.source_url  ELSE barbour_products.source_url  END,
        source_rank         = LEAST(barbour_products.source_rank, EXCLUDED.source_rank);
@@ -455,6 +478,8 @@ def insert_into_products(records: List[Dict], conn):
                     r.get("source_site"),
                     r.get("source_url"),
                     int(r.get("source_rank") or 999),
+                    r.get("product_material"),
+                    r.get("feature"),
                 ))
             except Exception as e:
                 print(f"❌ 入库失败（记录级）: code={r.get('product_code')} size={r.get('size')} | 错误: {e}")

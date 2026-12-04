@@ -68,19 +68,44 @@ _GENERIC_SQL = """
 """
 
 # barbour_inventory 没有标题/描述，取 barbour_products 中 source_rank 最小（最可信）的一条
+# （product_material / feature 列由 brands/barbour/database/migrate_add_material_feature.py 添加）
 _BARBOUR_SQL = """
     WITH inv AS (
         SELECT product_code, MAX(channel_product_id) AS channel_product_id, MAX(product_url) AS url
         FROM {table} {where} GROUP BY product_code
     ), p AS (
-        SELECT DISTINCT ON (product_code) product_code, style_name, title, product_description, gender, category, color
+        SELECT DISTINCT ON (product_code) product_code, style_name, title, product_description, gender, category, color,
+               product_material, feature
         FROM barbour_products
         ORDER BY product_code, source_rank NULLS LAST, LENGTH(COALESCE(product_description, '')) DESC, id
     )
     SELECT inv.product_code, COALESCE(NULLIF(p.title, ''), p.style_name) AS title, p.product_description AS description,
-           p.gender, p.category AS style_category, p.color AS color_cn, NULL AS material, NULL AS feature,
+           p.gender, p.category AS style_category, p.color AS color_cn,
+           p.product_material AS material, p.feature AS feature,
            inv.url, inv.channel_product_id
     FROM inv LEFT JOIN p ON p.product_code = inv.product_code ORDER BY inv.product_code
+"""
+
+# 指定编码时以 barbour_products 为准：新品还没进 barbour_inventory（未发布），也要能取到资料
+_BARBOUR_CODES_SQL = """
+    WITH inv AS (
+        SELECT product_code, MAX(channel_product_id) AS channel_product_id, MAX(product_url) AS url
+        FROM {table} WHERE UPPER(TRIM(product_code)) = ANY(%s) OR TRIM(channel_product_id) = ANY(%s)
+        GROUP BY product_code
+    ), p AS (
+        SELECT DISTINCT ON (product_code) product_code, style_name, title, product_description, gender, category, color,
+               product_material, feature, source_url
+        FROM barbour_products
+        WHERE UPPER(TRIM(product_code)) = ANY(%s) OR product_code IN (SELECT product_code FROM inv)
+        ORDER BY product_code, source_rank NULLS LAST, LENGTH(COALESCE(product_description, '')) DESC, id
+    )
+    SELECT COALESCE(p.product_code, inv.product_code) AS product_code,
+           COALESCE(NULLIF(p.title, ''), p.style_name) AS title, p.product_description AS description,
+           p.gender, p.category AS style_category, p.color AS color_cn,
+           p.product_material AS material, p.feature AS feature,
+           COALESCE(inv.url, p.source_url) AS url, inv.channel_product_id
+    FROM p FULL JOIN inv ON inv.product_code = p.product_code
+    ORDER BY 1
 """
 
 
@@ -107,6 +132,8 @@ def load_products_from_db(brand: str, scope: str = "published", codes: list[str]
         raise ValueError(f"❌ scope 只能是 published / in_stock / all：{scope}")
 
     sql = _BARBOUR_SQL if brand == "barbour" else _GENERIC_SQL
+    if brand == "barbour" and codes is not None:
+        sql, params = _BARBOUR_CODES_SQL, [keys, keys, keys]
     conn = psycopg2.connect(**PGSQL_CONFIG)
     try:
         with conn.cursor() as cur:

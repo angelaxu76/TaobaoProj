@@ -147,20 +147,26 @@ def gen_html() -> None:
     from common.publication.generate_html import generate_html_from_codes_files
     from common.publication.generate_html_FristPage import generate_first_page_from_codes_files
 
-    banner("生成详情页 / 首页 HTML")
-    generate_html_from_codes_files("barbour", S.CODES_EXCEL, max_workers=S.HTML_MAX_WORKERS)
-    generate_first_page_from_codes_files("barbour", S.CODES_EXCEL)
+    if S.HTML_DESCRIPTION:
+        banner("生成详情页 HTML")
+        generate_html_from_codes_files("barbour", S.CODES_EXCEL, max_workers=S.HTML_MAX_WORKERS)
+    if S.HTML_FIRST_PAGE:
+        banner("生成首页 HTML")
+        generate_first_page_from_codes_files("barbour", S.CODES_EXCEL)
 
 
 def render() -> None:
     from helper.html.html_to_png_multithread import convert_html_to_images
     from helper.image.trim_sides_batch import trim_sides_batch
 
-    banner("渲染 HTML 为图片并裁边")
-    convert_html_to_images(BARBOUR["HTML_DIR_DES"], BARBOUR["HTML_IMAGE_DES"], "", S.RENDER_MAX_WORKERS)
-    trim_sides_batch(BARBOUR["HTML_IMAGE_DES"], BARBOUR["HTML_CUTTER_DES"])
-    convert_html_to_images(BARBOUR["HTML_DIR_FIRST_PAGE"], BARBOUR["HTML_IMAGE_FIRST_PAGE"], "", S.RENDER_MAX_WORKERS)
-    trim_sides_batch(BARBOUR["HTML_IMAGE_FIRST_PAGE"], BARBOUR["HTML_CUTTER_FIRST_PAGE"])
+    if S.HTML_DESCRIPTION:
+        banner("渲染详情页 HTML 为图片并裁边")
+        convert_html_to_images(BARBOUR["HTML_DIR_DES"], BARBOUR["HTML_IMAGE_DES"], "", S.RENDER_MAX_WORKERS)
+        trim_sides_batch(BARBOUR["HTML_IMAGE_DES"], BARBOUR["HTML_CUTTER_DES"])
+    if S.HTML_FIRST_PAGE:
+        banner("渲染首页 HTML 为图片并裁边")
+        convert_html_to_images(BARBOUR["HTML_DIR_FIRST_PAGE"], BARBOUR["HTML_IMAGE_FIRST_PAGE"], "", S.RENDER_MAX_WORKERS)
+        trim_sides_batch(BARBOUR["HTML_IMAGE_FIRST_PAGE"], BARBOUR["HTML_CUTTER_FIRST_PAGE"])
 
 
 def main() -> None:
@@ -182,7 +188,7 @@ def main() -> None:
         if on:
             fn()
     print(f"\n[完成] 详情图：{BARBOUR['HTML_CUTTER_DES']}\n        首页图：{BARBOUR['HTML_CUTTER_FIRST_PAGE']}")
-    print("   下一步：brands/barbour/pipeline/publish_generate_excel.py 生成发布 Excel")
+    print("   下一步：step5_video.py 生成主图视频；publish_generate_excel.py 生成发布 Excel")
 
 
 if __name__ == "__main__":

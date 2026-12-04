@@ -22,6 +22,8 @@ step3_cutout_split.py   细节图按抠图难易拆成 detail / detail_difficult
 step4_finalize_html.py  抠图（detail / 平铺 / 换脸图）→ 平铺图改名 _details
                         → 汇总 → 按优先级改名 __N → HTML → 渲染 → 裁边
         │
+step5_video.py          linkfox_processed/{code}__N → 主图视频 → document/video/
+        │
 publish_generate_excel.py（发布 Excel，不属于图片流程）
 ```
 
