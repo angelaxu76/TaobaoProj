@@ -99,20 +99,20 @@ CUTOUT_HARD_THRESHOLD = 0.65   # 前景占比 >= 阈值判为难抠图，越高�
 # 要重做抠图须先清空 linkfox_processed。
 RUN_TAG_DETAILS  = False  # 1. （不挑平铺图时用）detail / detail_difficult 里每款编号最小的一张
                           #    自动改名为 {code}_details；挑了平铺图就保持 False，交给第 4 步
-RUN_CUT_FACESWAP = False  # 2. 换脸图 linkfox_output → 抠图白底正方形 → linkfox_processed
-RUN_CUT_DETAIL   = False  # 3. 适合抠图的 classify/detail → 抠图白底正方形 → linkfox_processed
-RUN_CUT_FLAT     = False  # 4. 平铺图 classify/平铺 → 抠图白底正方形 → linkfox_processed，
+RUN_CUT_FACESWAP = True   # 2. 换脸图 linkfox_output → 抠图白底正方形 → linkfox_processed
+RUN_CUT_DETAIL   = True   # 3. 适合抠图的 classify/detail → 抠图白底正方形 → linkfox_processed
+RUN_CUT_FLAT     = True   # 4. 平铺图 classify/平铺 → 抠图白底正方形 → linkfox_processed，
                           #    再把每款编号最小的一张输出图改名为 {code}_details，
                           #    按 IMAGE_RENAME_PRIORITY 排到第 1 位（平铺目录里的原图不改名）
-RUN_COPY_HARD    = False  # 5. 不适合抠图的 classify/detail_difficult → 原样复制到 linkfox_processed
-RUN_RENAME       = False  # 6. 按 image_priority_config 改名为 {code}__1/__2/...（HTML 选图依赖）
-RUN_MERGE        = False  # 7. 合并宽图 → image_merged
+RUN_COPY_HARD    = True   # 5. 不适合抠图的 classify/detail_difficult → 原样复制到 linkfox_processed
+RUN_RENAME       = True   # 6. 按 image_priority_config 改名为 {code}__1/__2/...（HTML 选图依赖）
+RUN_MERGE        = True   # 7. 合并宽图 → image_merged
 RUN_GEN_HTML     = True   # 8. 生成 HTML（详情页 / 首页由下面两个开关分别控制）
 RUN_RENDER       = True   # 9. HTML 渲染为图片 + 裁边 → html_cutter（同样受下面两个开关控制）
 
 # 第 8、9 步作用于哪类页面：只想重做详情页就把 HTML_FIRST_PAGE 设为 False
 HTML_DESCRIPTION = True   # 详情页 html/description → html_cutter/description
-HTML_FIRST_PAGE  = False  # 首页   html/first_page  → html_cutter/first_page
+HTML_FIRST_PAGE  = True   # 首页   html/first_page  → html_cutter/first_page
 
 CUT_AUTO_CUTOUT   = True       # False = 只裁正方形不抠图
 CUT_WHITE_BG_SKIP = False      # True = 检测到白底就跳过抠图
