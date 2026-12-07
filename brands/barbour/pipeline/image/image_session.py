@@ -41,7 +41,7 @@ CLASSIFY_HEAD_CONFIDENCE = 0.3
 # ══════════════════════════════════════════════════════════════════
 #  step2：换脸（男 / 女分两批跑：改 FACESWAP_BATCH 后各跑一次 step2）
 # ══════════════════════════════════════════════════════════════════
-FACESWAP_BATCH = "women"     # 本次跑哪一批，对应下面 FACESWAP_BATCHES 的 key
+FACESWAP_BATCH = "men"     # 本次跑哪一批，对应下面 FACESWAP_BATCHES 的 key
 
 # 每批：
 #   model_urls    —— 目标模特头部参考图，多个时按商品顺序轮流分配

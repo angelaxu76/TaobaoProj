@@ -33,8 +33,7 @@ def pipeline_jingya():
     else:
         print("[INFO] 本次没有鞋类品牌订单，跳过 generate_shoe_hscode。")
 
-    #女装 6102300000
-    #男装 6101909000
+    # 各品类海关编码统一在 cainiao/hscode_config.py 配置
 
     if barbour_written:
         result = generate_barbour_hscode(

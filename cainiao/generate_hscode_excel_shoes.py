@@ -3,7 +3,7 @@
 从一张清单（brand + 货品ID）连库生成备案导入 Excel（无模板版）。
 - 仅需提供：清单 Excel（两列：brand、货品ID）
 - 其他信息从数据库取，英文标题取不到时尝试 TXT 兜底
-- HSCODE 固定 6405200090
+- HSCODE 见 cainiao/hscode_config.py（SHOES_HSCODE）
 - 输出字段顺序与以往一致；工作表名可配置
 
 依赖：pandas, openpyxl, SQLAlchemy(psycopg2)
@@ -18,6 +18,7 @@ import pandas as pd
 from sqlalchemy import create_engine, text
 from cainiao.extract_goods_brand_from_order_excels import parse_code_from_goods_name
 from cainiao.hscode_audit import hscode_issue, report_hscode_audit
+from cainiao.hscode_config import SHOES_HSCODE
 
 # ======================= ✅【参数配置区】=======================
 # 1) 仅需这一个输入（两列：brand, 货品ID）
@@ -115,7 +116,7 @@ CORRECT_COLUMNS = [
 ]
 
 # 6) 固定项（不改）
-HSCODE_FIXED = "6405200090"
+HSCODE_FIXED = SHOES_HSCODE   # 海关编码统一在 cainiao/hscode_config.py 配置
 ORIGIN = "越南"
 SPEC = "1双"
 BRAND_FIXED = {

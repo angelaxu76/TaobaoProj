@@ -3,8 +3,8 @@
 从一张清单（brand + 货品ID）连库生成备案导入 Excel（Barbour 服装版，无模板）。
 - 仅需提供：清单 Excel（两列：brand、货品ID 或 goods_id）
 - 其他信息从数据库取
-- HSCODE 按性别（服装）；帽子/兜帽固定 6505009900，字段见 build_hat_row；
-  包固定 4202220000，字段见 build_bag_row；
+- HSCODE 统一在 cainiao/hscode_config.py 配置：服装按性别；帽子/兜帽 HAT_HSCODE，
+  字段见 build_hat_row；包 BAG_HSCODE，字段见 build_bag_row；
   围巾按 织法 × 主要成分 选 6117/6214 税号，字段见 build_scarf_row
 - 商品类型按 编码前缀 → 英文名 → category 逐步匹配（见 barbour_goods_type.py）；
   只有 HSCODE_SUPPORTED_TYPES 里的类型才生成备案行，其他类型（包/围巾…）
@@ -21,6 +21,7 @@ from cainiao.barbour_goods_type import classify_barbour_goods
 from cainiao.barbour_material import extract_outer_composition
 from cainiao.extract_goods_brand_from_order_excels import parse_code_from_goods_name
 from cainiao.hscode_audit import hscode_issue, report_hscode_audit
+from cainiao.hscode_config import APPAREL_HSCODE_BY_GENDER, HAT_HSCODE, BAG_HSCODE, SCARF_HSCODE
 from common.utils.logger_utils import setup_logger
 
 # ======================= ✅【参数配置区】=======================
@@ -36,10 +37,8 @@ TEXTS_DIRS = {
     "barbour": r"D:\TB\Products\barbour\publication\TXT",
 }
 
-HSCODE_MAP = {
-    "女": "6102300000",
-    "男": "6101909000",
-}
+# 海关编码统一在 cainiao/hscode_config.py 配置
+HSCODE_MAP = APPAREL_HSCODE_BY_GENDER
 
 # 已配置海关编码的商品类型（classify_barbour_goods 返回的 goods_type）。
 # 包/围巾等拿到 HSCODE 和申报要素后再加进来，没加之前一律跳过。
@@ -97,7 +96,6 @@ CORRECT_COLUMNS = [
 ]
 
 # 固定项（服装）
-HSCODE_FIXED = "6201309000"
 ORIGIN = "摩尔多瓦"     # 先统一默认值
 SPEC = "1件"
 BRAND_FIXED = {"barbour": "barbour"}
@@ -118,7 +116,6 @@ CATEGORY_MAP = {
 CATEGORY_DEFAULT = "男装/夹克"
 
 # 帽子/兜帽（参照已备案成功的 MHO0004RU52）
-HAT_HSCODE = "6505009900"
 HAT_ORIGIN = "越南"
 HAT_SPEC = "一个"
 HAT_MAIN_COMPONENT = "纯棉100%"   # 商品描述提取不到成分时的默认值
@@ -127,7 +124,6 @@ HAT_CATEGORY = "服饰配件/皮带/帽子/围巾 / 帽子"
 HAT_KNITTED_STYLES = {"毛线帽"}   # 其余按机织申报
 
 # 包（格式参照帽子；4202220000 = 以塑料或纺织材料作面的手提包）
-BAG_HSCODE = "4202220000"
 BAG_ORIGIN = "越南"
 BAG_SPEC = "一个"
 BAG_MAIN_COMPONENT = "聚酯纤维100%"   # 商品描述提取不到成分时的默认值
@@ -149,19 +145,7 @@ SCARF_FIBER_GROUP = {
     "羊驼毛": "动物细毛",
     "马海毛": "动物细毛",
 }
-SCARF_HSCODE = {
-    # (织法, 材质组) → HSCODE
-    ("针织", "山羊绒"): "6117101100",
-    ("针织", "动物细毛"): "6117101900",
-    ("针织", "羊毛"): "6117102000",
-    ("针织", "其他"): "6117109000",
-    ("针织", "丝"): "6117109000",
-    ("机织", "丝"): "6214100000",
-    ("机织", "羊毛"): "6214201000",
-    ("机织", "山羊绒"): "6214202000",
-    ("机织", "动物细毛"): "6214209000",
-    # 机织 化纤/棉 等：正面清单税号未提供，跳过
-}
+# SCARF_HSCODE（织法 × 材质组 → HSCODE）见 cainiao/hscode_config.py
 
 from config import PGSQL_CONFIG  # 你的数据库连接配置，保持不变
 

@@ -6,7 +6,8 @@ HSCODE / 申报要素完全参照 Barbour（generate_hscode_excel_barbour.py）�
   - 原产国统一 "越南"（服装和帽子都是）
   - 商品信息取自 toast_inventory（按 货品ID=channel_item_id 找货号，再按货号取 类目/英文名/性别）
 
-商品类型见 toast_goods_type.py：服装 → 按性别 HSCODE；帽子 → 6505009900；
+商品类型见 toast_goods_type.py：服装 → 按性别 HSCODE；帽子/包/围巾 → 同 Barbour；
+HSCODE 统一在 cainiao/hscode_config.py 配置。
 其他（包/围巾/袜子/首饰…）未配置海关编码，跳过并记录到日志 + 跳过清单 Excel（与 Barbour 一致）。
 """
 
