@@ -27,6 +27,8 @@ TaobaoProj/
 │   ├── marksandspencer/
 │   └── reiss/
 ├── cainiao/        菜鸟仓储绑货、货品更新、HS Code Excel 生成（常用，从 channels/jingya/ 移出）
+│   └── hscode/     海关备案：brands/（品牌层，取数据+判断类目）→ categories.py（类目层，与品牌无关）；
+│                   海关编码/商品类目统一在 cainiao/hscode_config.py；入口 run_hscode_from_order_pipeline.py
 ├── channels/       销售渠道逻辑（淘宝、精雅）
 │   ├── jingya/     精雅渠道（主力）
 │   └── taobao/
