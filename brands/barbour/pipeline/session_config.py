@@ -177,6 +177,11 @@ A_SUPPLIERS = {
     # "houseoffraser":   (  True,     True ),
 }
 
+# 完整供货商名单（在下方 NODE_PROFILES 覆盖 A_SUPPLIERS 之前保存）。
+# 不在这里、也不在 B_SUPPLIERS 里的供货商（例如被注释掉的 houseoffraser）视为已停用，
+# B 阶段会删除它们在 barbour_offers 里的残留数据（见 PURGE_STALE_OFFERS）。
+ALL_SUPPLIERS = tuple(A_SUPPLIERS)
+
 # ══════════════════════════════════════════════════════════════════
 #  B 阶段：要导入的供应商列表
 # ══════════════════════════════════════════════════════════════════
@@ -201,6 +206,15 @@ B_SUPPLIERS = [
 # 超过供应商数量没有意义；如需限制数据库并发连接数可调小。
 B_IMPORT_MAX_WORKERS = len(B_SUPPLIERS)
 
+# B 阶段导入完成后，删除"本轮没有导入"的供货商在 barbour_offers 里的旧数据，
+# 不再保留上一轮的 offers（避免停用/抓取失败的供货商用过期库存参与 C 阶段分配）：
+#   - 在 B_SUPPLIERS 里、但本轮 TXT 未就绪 / A 阶段抓取失败而被跳过的供货商
+#   - 已停用的供货商：既不在 A_SUPPLIERS 也不在 B_SUPPLIERS（例如注释掉的 houseoffraser）
+# 只在 A_SUPPLIERS 里、被临时从 B_SUPPLIERS 拿掉的供货商不删（方便只重导部分供货商）。
+# 某供货商被删后对应商品库存会变 0，修好后重新跑一次流水线即可恢复。
+# False = 旧行为（保留上一轮 offers）。
+PURGE_STALE_OFFERS = True
+
 # ══════════════════════════════════════════════════════════════════
 #  多机协作：清空保护 + 主机等待各供货商 TXT 就绪
 # ══════════════════════════════════════════════════════════════════
@@ -223,7 +237,8 @@ WORKER_WAIT_ROUND_POLL_SEC        = 30
 WAIT_FOR_SUPPLIERS = True
 
 # 要等待的供货商（None = B_SUPPLIERS 全部）。
-# 未就绪的供货商在 B 阶段被跳过，数据库保留其上一轮的 offers，不会被清空。
+# 未就绪的供货商在 B 阶段被跳过；PURGE_STALE_OFFERS=True 时其上一轮 offers 会被删除，
+# 对应商品库存变 0，修好后重跑即可。
 WAIT_SUPPLIERS: list[str] | None = None
 
 # 就绪条件（同时满足）：

@@ -63,6 +63,8 @@ from brands.barbour.pipeline.session_config import (
     # B 阶段
     B_SUPPLIERS,
     B_IMPORT_MAX_WORKERS,
+    PURGE_STALE_OFFERS,
+    ALL_SUPPLIERS,
     # 多机协作
     BACKUP_GUARD_MINUTES,
     WORKER_WAIT_FOR_ROUND_START,
@@ -375,8 +377,9 @@ def _run_b_stage_parallel(stage_name: str, label: str, fn, suppliers=B_SUPPLIERS
 def _wait_for_suppliers() -> list[str]:
     """
     等待各供货商 TXT 就绪（多机抓取时其他机器可能还在跑）。返回可以导入的供货商。
-    未就绪 / 抓取失败的供货商被跳过：B 阶段不导入，数据库保留它们上一轮的 offers
-    （B 阶段 clear_first=True，导入半截 TXT 会把该供货商的库存大面积清零）。
+    未就绪 / 抓取失败的供货商被跳过：B 阶段不导入（B 阶段 clear_first=True，导入半截
+    TXT 会把该供货商的库存大面积清零）；PURGE_STALE_OFFERS=True 时其上一轮 offers 会被
+    删除（见 _purge_stale_offers），修好后重跑即可恢复。
     """
     from config import BARBOUR
     from brands.barbour.pipeline.multi_node import wait_for_suppliers
@@ -399,7 +402,8 @@ def _wait_for_suppliers() -> list[str]:
     result = [s for s in B_SUPPLIERS if s in ready or s not in targets]
     skipped = [s for s in B_SUPPLIERS if s not in result]
     if skipped:
-        print(f"\n⚠️  以下供货商未就绪，本轮 B 阶段跳过（数据库保留上一轮数据）：{', '.join(skipped)}")
+        note = "上一轮 offers 将被删除，对应库存变 0" if PURGE_STALE_OFFERS else "数据库保留上一轮数据"
+        print(f"\n⚠️  以下供货商未就绪，本轮 B 阶段跳过（{note}）：{', '.join(skipped)}")
     _ok(f"等待结束，{len(result)} 个供货商进入 B 阶段", time.time() - t)
     return result
 
@@ -422,6 +426,51 @@ def run_b_import(suppliers: list[str] = B_SUPPLIERS):
         lambda supplier: import_txt_for_supplier(supplier, dryrun=False, full_sweep=True, clear_first=True),
         suppliers, workers,
     )
+
+    if PURGE_STALE_OFFERS:
+        _purge_stale_offers(suppliers)
+    else:
+        _skip("删除未导入供货商的旧 offers（PURGE_STALE_OFFERS=False）")
+
+
+def _purge_stale_offers(imported: list[str]):
+    """
+    删除本轮没有导入的供货商在 barbour_offers 里的旧数据（规则见 session_config.PURGE_STALE_OFFERS）：
+      - B_SUPPLIERS 里本轮被跳过的（TXT 未就绪 / 抓取失败）
+      - 已停用的：既不在 ALL_SUPPLIERS 也不在 B_SUPPLIERS
+    """
+    from brands.barbour.core.site_utils import canonical_site
+    from brands.barbour.common.import_supplier_to_db_offers import get_connection
+
+    def canon(s: str) -> str:
+        return canonical_site(s) or s
+
+    imported_set = {canon(s) for s in imported}
+    b_set = {canon(s) for s in B_SUPPLIERS}
+    known = b_set | {canon(s) for s in ALL_SUPPLIERS}
+
+    _step("删除本轮未导入供货商的旧 offers（不保留上一轮数据）")
+    t = time.time()
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT site_name, COUNT(*) FROM barbour_offers GROUP BY site_name")
+            db_sites = dict(cur.fetchall())
+            to_purge = [
+                s for s in db_sites
+                if canon(s) not in imported_set and (canon(s) in b_set or canon(s) not in known)
+            ]
+            if not to_purge:
+                _ok("没有需要删除的旧 offers", time.time() - t)
+                return
+            cur.execute("DELETE FROM barbour_offers WHERE site_name = ANY(%s)", (to_purge,))
+        conn.commit()
+    finally:
+        conn.close()
+    for s in to_purge:
+        reason = "本轮未就绪/抓取失败" if canon(s) in b_set else "已停用"
+        print(f"   🗑️  {s}：删除 {db_sites[s]} 行（{reason}）")
+    _ok(f"已删除 {len(to_purge)} 个供货商的旧 offers", time.time() - t)
 
 
 # ══════════════════════════════════════════════════════════════════
