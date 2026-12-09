@@ -20,6 +20,9 @@ import math
 
 from config import BRAND_CONFIG
 
+# 是否逐批打印 SQL 查价调试信息（默认关闭，避免刷屏冲掉重要日志）
+DEBUG_SQL_BATCH = False
+
 # ===== 列名别名 =====
 COL_ALIASES = {
     "item_id": {"item_id","itemid","ITEM_ID","宝贝id","宝贝ID","宝贝Id","宝贝"},
@@ -207,19 +210,20 @@ def _fetch_prices_by_code_and_size_bulk(
                 ")"
             )
 
-            # Debug: 打印本批的关键信息（不会太吵）
-            print("\n[DEBUG SQL BATCH]")
-            print(f"  批次 {batch_idx}/{total_batches}, 本批组合数: {len(batch)}")
-            print(f"  示例VALUES前5个: {', '.join(values_sql_list[:5])}")
+            if DEBUG_SQL_BATCH:
+                print("\n[DEBUG SQL BATCH]")
+                print(f"  批次 {batch_idx}/{total_batches}, 本批组合数: {len(batch)}")
+                print(f"  示例VALUES前5个: {', '.join(values_sql_list[:5])}")
 
             # 真正执行
             cur.execute(query_sql)
             batch_rows = cur.fetchall()
-            print(f"  -> 本批返回 {len(batch_rows)} 行")
+            if DEBUG_SQL_BATCH:
+                print(f"  -> 本批返回 {len(batch_rows)} 行")
 
             all_rows.extend(batch_rows)
 
-    print(f"[PRICEDEBUG] 全部分批合计返回 {len(all_rows)} 行")
+    print(f"[PRICEDEBUG] 共 {total_batches} 批，合计返回 {len(all_rows)} 行")
 
     # 3. 汇总并去重 (防止同一个 (product_code,size) 多次出现)
     merged_unique = {}
