@@ -155,8 +155,7 @@
   tool_inspect_supplier.py
     ─ 检查各供应商数据质量（价格异常、库存缺失等）
 
-  tool_price_check.py
-    ─ 校验 inventory 中价格合规性（是否低于成本价等）
+  （tool_price_check.py 已移到 brands/barbour/legacy/；淘宝倒挂检查改用 ops/pricing/run_taobao_profit_report.py）
 
   tool_sizechart_to_image.py
     ─ 将 Barbour 尺码表 HTML 转换为图片，用于详情页插入

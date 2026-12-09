@@ -3,7 +3,8 @@ import datetime as dt
 from pathlib import Path
 from config import PGSQL_CONFIG
 
-from channels.jingya.check.jingya_taobao_price_diff_validate import check_taobao_item_price_diff
+# [LEGACY] 已被 ops/pricing/run_taobao_profit_report.py 取代，仅作参考
+from channels.jingya.legacy.jingya_taobao_price_diff_validate import check_taobao_item_price_diff
 from channels.jingya.check.exclude_by_product_code_txt import exclude_excel_rows_by_txt
 
 

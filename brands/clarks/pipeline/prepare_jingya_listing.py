@@ -1,7 +1,7 @@
 import os
 import subprocess
 import sys
-from config import CLARKS, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, stock_exclude_path
+from config import CLARKS, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path, stock_exclude_path
 from channels.jingya.ingest.import_channel_info import insert_jingyaid_to_db,insert_missing_products_with_zero_stock
 from common.maintenance.backup_and_clear import backup_and_clear_brand_dirs
 from common.utils.step_checkpoint import StepCheckpoint
@@ -103,11 +103,11 @@ def main():
     print("\n🟡 Step: 6️⃣ 获取excel文件用来更新淘宝店铺价格")
     generate_price_excels_bulk(
         brand="clarks",
-        input_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\shared\clarks\store_prices"),
+        input_dir=gei_shared_path(r"clarks\store_prices"),
         output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\clarks\store_prices"),
         suffix="_价格",                # 输出文件后缀，可改成 _for_import 等
         drop_rows_without_price=False,
-        blacklist_excel_file=resolve_shared_path(r"\\vmware-host\Shared Folders\shared\clarks\exclude.xlsx"), # 不丢行，查不到的价格留空
+        blacklist_excel_file=gei_shared_path(r"clarks\exclude.xlsx"), # 不丢行，查不到的价格留空
         allow_blacklist_price_increase=True,  # 黑名单商品仅允许涨价（降价/持平不动）
     )
 

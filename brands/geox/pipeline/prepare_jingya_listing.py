@@ -1,6 +1,6 @@
 import os
 import subprocess
-from config import GEOX, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, stock_exclude_path
+from config import GEOX, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path, stock_exclude_path
 from common.maintenance.backup_and_clear import backup_and_clear_brand_dirs
 from common.utils.step_checkpoint import StepCheckpoint
 from brands.geox.collect_product_links import collect_all_product_links
@@ -94,11 +94,11 @@ def main():
 
     generate_price_excels_bulk(
         brand="geox",
-        input_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\shared\geox\store_prices"),
+        input_dir=gei_shared_path(r"geox\store_prices"),
         output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\geox\store_prices"),
         suffix="_价格",                # 输出文件后缀，可改成 _for_import 等
         drop_rows_without_price=False,
-        blacklist_excel_file=resolve_shared_path(r"\\vmware-host\Shared Folders\shared\geox\exclude.xlsx"), # 不丢行，查不到的价格留空
+        blacklist_excel_file=gei_shared_path(r"geox\exclude.xlsx"), # 不丢行，查不到的价格留空
         allow_blacklist_price_increase=True,  # 黑名单商品仅允许涨价（降价/持平不动）
     )
 

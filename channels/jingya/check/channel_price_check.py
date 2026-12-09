@@ -396,6 +396,7 @@ def check_taobao_margin_safety(
     excel_title_col: Optional[str] = None,
 ) -> str:
     """
+    [LEGACY] 淘宝倒挂检查请用 ops/pricing/run_taobao_profit_report.py，此函数仅作参考。
     检查淘宝售价是否 >= jingya_untaxed_price * safety_multiplier (默认1.4 = 40%)。
     匹配粒度：product_code + size
     导出不达标SKU（可能倒挂）。

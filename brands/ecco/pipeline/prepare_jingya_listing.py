@@ -1,6 +1,6 @@
 import os
 
-from config import ECCO, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, stock_exclude_path
+from config import ECCO, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path, stock_exclude_path
 from common.maintenance.backup_and_clear import backup_and_clear_brand_dirs
 from common.utils.step_checkpoint import StepCheckpoint
 
@@ -90,11 +90,11 @@ def main():
     print("\n🟡 Step: 9️⃣ 生成淘宝店铺价格导入文件（可选，沿用 Camper 的店铺价逻辑）")
     generate_price_excels_bulk(
         brand="ecco",
-        input_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\shared\ecco\store_prices"),
+        input_dir=gei_shared_path(r"ecco\store_prices"),
         output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\ecco\store_prices"),
         suffix="_价格",
         drop_rows_without_price=False,
-        blacklist_excel_file=resolve_shared_path(r"\\vmware-host\Shared Folders\shared\ecco\exclude.xlsx"), # 不丢行，查不到的价格留空
+        blacklist_excel_file=gei_shared_path(r"ecco\exclude.xlsx"), # 不丢行，查不到的价格留空
         allow_blacklist_price_increase=True,  # 黑名单商品仅允许涨价（降价/持平不动）
     )
 

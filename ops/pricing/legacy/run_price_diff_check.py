@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+# [LEGACY] 已被 ops/pricing/run_taobao_profit_report.py 取代（旧算法 0.85×0.9 + 3% 利润垫，会大量误报），仅作参考
 # 一键检查各品牌店铺 Excel 的一口价 vs 数据库价格差异 + 倒挂风险。
 # 输入：GEI_SHARED/{品牌}/store_prices/ 下的所有 xlsx
 # 输出：OUTPUT_BASE/{品牌}/ 下，文件名 = 原文件名 + SUFFIX + ".xlsx"

@@ -1,3 +1,4 @@
+# [LEGACY] 淘宝倒挂检查已被 ops/pricing/run_taobao_profit_report.py 取代；Excel 路径为 2025 年旧文件，仅作参考
 from datetime import datetime
 from pathlib import Path
 

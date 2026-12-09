@@ -20,7 +20,7 @@ brands/barbour/jingya/allocate_supplier_and_price_config.py 两处，现在
 
 import os
 
-from config import JINGYA_PRICE_EXPORT_DIR, resolve_shared_path
+from config import JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path
 
 # ══════════════════════════════════════════════════════════════════
 #  阶段开关
@@ -149,7 +149,7 @@ PRICE_EXPORT_DIR     = JINGYA_PRICE_EXPORT_DIR  # 所有品牌共用 VMShared\in
 
 # ── D 阶段：淘宝店铺价格导出 ──────────────────────────────────────
 # 淘宝店铺导出的 Excel 所在文件夹（每个店铺一个文件）
-STORE_PRICE_INPUT_DIR  = resolve_shared_path(r"\\vmware-host\Shared Folders\shared\barbour\store_prices")
+STORE_PRICE_INPUT_DIR  = gei_shared_path(r"barbour\store_prices")
 # 生成的店铺价格导入表保存位置
 STORE_PRICE_OUTPUT_DIR = resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\barbour\store_prices")
 

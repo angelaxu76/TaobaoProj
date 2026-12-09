@@ -1080,6 +1080,7 @@ def compare_price_vs_db_bulk(
     min_profit: float = 0.03,
 ):
     """
+    [LEGACY] 倒挂检查请用 ops/pricing/run_taobao_profit_report.py，此函数仅作参考。
     批量比较店铺 Excel 的一口价 与数据库价格的差异，同时检查倒挂风险。
 
     Excel 格式（淘宝导出）：

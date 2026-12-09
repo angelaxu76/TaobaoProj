@@ -9,7 +9,9 @@ DISCOUNT_EXCEL_DIR = Path("D:/TB/DiscountCandidates")
 # ===== 共享盘路径双栈解析 =====
 # 虚拟机(VM)里跑：走 \\vmware-host\Shared Folders\...
 # 本地(宿主机)里跑：上面的 UNC 访问不到，自动切到 E:\shared\...
-# 两边目录结构一致：\\vmware-host\Shared Folders\shared\ecco  <->  E:\shared\shared\ecco
+# 前缀直接替换：\\vmware-host\Shared Folders\shared\ecco  <->  E:\shared\shared\ecco
+# 例外：店铺导出价格 store_prices / exclude.xlsx 等运营输入在本机是 E:\shared\GEI_SHARED，
+#       请用下面的 gei_shared_path()，不要用 resolve_shared_path()。
 VM_SHARED_PREFIX = r"\\vmware-host\Shared Folders"
 LOCAL_SHARED_PREFIX = r"E:\shared"
 
@@ -38,6 +40,23 @@ def resolve_shared_path(path) -> str:
         return s
     rel = norm[len(VM_SHARED_PREFIX):].lstrip("\\")
     return str(Path(LOCAL_SHARED_PREFIX) / rel)
+
+
+GEI_SHARED_VM = r"\\vmware-host\Shared Folders\shared"
+GEI_SHARED_LOCAL = r"E:\shared\GEI_SHARED"
+
+
+def gei_shared_path(rel: str = "") -> str:
+    r"""
+    运营输入文件（店铺导出价格 store_prices、exclude.xlsx 等）所在共享目录：
+      VM 内：\\vmware-host\Shared Folders\shared\<rel>
+      本机：  E:\shared\GEI_SHARED\<rel>
+    注意不要用 resolve_shared_path 处理这类输入：它在本机会映射到 E:\shared\shared，
+    那里是报表/barbour publication 目录，store_prices 是旧副本。
+    """
+    base = GEI_SHARED_VM if _vm_shared_accessible() else GEI_SHARED_LOCAL
+    rel = str(rel).replace("/", "\\").strip("\\")
+    return str(Path(base) / rel) if rel else base
 
 
 def first_existing_path(*paths) -> str:
@@ -72,7 +91,7 @@ GEI_SHARED_BASE = Path(resolve_shared_path(r"\\vmware-host\Shared Folders\shared
 JINGYA_PRICE_EXPORT_DIR = resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\input_price")
 
 # 鲸芽后台导出的渠道产品目录文件（GEI@sales_catalogue_export@...xlsx）存放目录，按品牌分子目录
-GEI_EXPORT_BASE = Path(r"E:\shared\GEI_SHARED")
+GEI_EXPORT_BASE = Path(gei_shared_path())  # 本机 E:\shared\GEI_SHARED，VM 内走共享盘
 
 # 发布黑名单已迁到数据库表 publish_blocklist（见 ops/blocklist/）。
 # 以下路径仅用于：旧 Excel 迁移（run_init_blocklist）和导出 Excel 的默认目录。

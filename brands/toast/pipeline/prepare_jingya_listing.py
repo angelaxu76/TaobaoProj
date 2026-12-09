@@ -1,6 +1,6 @@
 from pathlib import Path
 import pandas as pd
-from config import TOAST, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, stock_exclude_path
+from config import TOAST, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path, stock_exclude_path
 from channels.jingya.ingest.import_channel_info import insert_jingyaid_to_db,insert_missing_products_with_zero_stock
 from channels.jingya.export.export_stock_to_excel import export_stock_excel
 from channels.jingya.export.export_channel_price_excel_jingya import export_jiangya_channel_prices
@@ -16,9 +16,9 @@ from channels.jingya.maintenance.generate_missing_links_for_brand import generat
 from channels.jingya.maintenance.generate_empty_product_links_for_brand import generate_empty_product_links_for_brand
 
 
-STORE_PRICE_INPUT_DIR = resolve_shared_path(r"\\vmware-host\Shared Folders\shared\toast\store_prices")
+STORE_PRICE_INPUT_DIR = gei_shared_path(r"toast\store_prices")
 STORE_PRICE_OUTPUT_DIR = resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\toast\store_prices")
-BLACKLIST_EXCEL_FILE = resolve_shared_path(r"\\vmware-host\Shared Folders\shared\toast\exclude.xlsx")
+BLACKLIST_EXCEL_FILE = gei_shared_path(r"toast\exclude.xlsx")
 
 
 def ensure_default_inputs():

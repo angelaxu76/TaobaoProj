@@ -164,7 +164,7 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 |------|------|
 | `ops/stock/run_zero_stock_offline.py` | 将指定商品编码的库存设为 0（下架） |
 | `ops/stock/run_clean_low_stock.py` | 清理低库存商品 |
-| `ops/pricing/run_pricing_validate.py` | 校验定价合规性 |
+| `ops/pricing/run_taobao_profit_report.py` | 淘宝一口价利润率/倒挂检查（唯一在用版本），每品牌一个 Excel：利润率 / 倒挂需调价 / 高利润，参数在文件顶部；旧版检查脚本在 `ops/pricing/legacy/` |
 | `ops/blocklist/` | 发布黑名单（DB 表 `publish_blocklist`）：建表迁移、刷新折扣、导出/导入 Excel、手动加入/解除，索引见 `ops/blocklist/__init__.py` |
 | `ops/creative/run_generate_copy_excel.py` | 生成卖点1/卖点2/推荐理由/短标题/宝贝名称 → 审核 Excel + 每店一个淘宝素材导入文件（不入库），配置 `cfg/creative_config.py` |
 | `ops/creative/run_generate_video.py` | 商品图片（品牌 IMAGE_PROCESS 目录）→ 1:1 主图视频 + 视频清单，输出到各品牌 `document/video/`（需 `pip install imageio-ffmpeg`） |

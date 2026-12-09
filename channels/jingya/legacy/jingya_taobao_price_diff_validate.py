@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """
+[LEGACY] 已被 channels/jingya/check/taobao_profit_report.py 取代，仅作参考。
+
 对齐后的“宝贝维度”价格校验（不需要 sku规格 / 尺码）
 
 输入（淘宝导出 Excel）：
