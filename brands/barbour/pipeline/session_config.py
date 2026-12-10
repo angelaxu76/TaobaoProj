@@ -277,7 +277,7 @@ NODE_PROFILES: dict[str, dict] = {
         "RUN_B_IMPORT":    True,
         "RUN_C_INVENTORY": True,
         "RUN_D_EXPORT":    True,
-        "a_suppliers": ["barbour",  "philipmorris", "allweathers", "terraces", "samturner"],
+        "a_suppliers": ["barbour",  "philipmorris", "allweathers", "terraces"],
     },
     # 副机：可与主机同时启动，自动等主机清空完成后再抓自己那部分供货商
     "worker": {
@@ -286,7 +286,7 @@ NODE_PROFILES: dict[str, dict] = {
         "RUN_B_IMPORT":    False,
         "RUN_C_INVENTORY": False,
         "RUN_D_EXPORT":    False,
-        "a_suppliers": ["outdoorandcountry","cho", "magrigg", "williampowell"],
+        "a_suppliers": ["outdoorandcountry","cho", "magrigg", "williampowell", "samturner"],
     },
 }
 
