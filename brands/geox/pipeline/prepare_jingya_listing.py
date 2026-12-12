@@ -23,7 +23,7 @@ import sys
 #   python -m brands.geox.pipeline.prepare_jingya_listing --fast
 #   python -m brands.geox.pipeline.prepare_jingya_listing --login
 # =====================================================================
-MEMBER_DISCOUNT_MODE = True   # 2026-11 GEOX 内部折扣期间临时开启；折扣取消后改回 False
+MEMBER_DISCOUNT_MODE = False   # 会员专属折扣期间改为 True（登录模式）
 
 if "--fast" in sys.argv:
     MEMBER_DISCOUNT_MODE = False
@@ -50,7 +50,9 @@ def main():
 
     ck.run("links", "2️⃣ 抓取商品链接", collect_all_product_links)
 
-    ck.run("fetch", "3️⃣ 抓取商品信息", fetch_all_product_info, max_workers=2)
+    # 登录模式（Selenium）限 2 线程；快速模式用 fetch_product_info_fast 默认的 MAX_THREADS（8）
+    fetch_kwargs = {"max_workers": 2} if MEMBER_DISCOUNT_MODE else {}
+    ck.run("fetch", "3️⃣ 抓取商品信息", fetch_all_product_info, **fetch_kwargs)
 
     def fetch_missing():
         missing_product_link = r"D:\TB\Products\geox\publication\missing_product_links.txt"
