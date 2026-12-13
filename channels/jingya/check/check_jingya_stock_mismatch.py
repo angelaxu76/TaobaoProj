@@ -5,7 +5,7 @@
 匹配粒度：skuid
 
 用法示例：
-    # 不传 --excel 时，自动去 GEI_EXPORT_BASE/<品牌>/ 下找最新的 GEI*.xlsx
+    # 不传 --excel 时，自动去 JINGYA_EXPORT_DIR 下找最新的 <品牌>_jingya_export*.xlsx
     python -m channels.jingya.check.check_jingya_stock_mismatch --brand clarks
 
     # 手动指定 Excel 路径
@@ -27,23 +27,13 @@ from config import BRAND_CONFIG, PGSQL_CONFIG, GEI_EXPORT_BASE
 
 def _find_latest_gei_excel(brand: str) -> str:
     """
-    在 GEI_EXPORT_BASE/<品牌>/ 下查找最新的鲸芽导出Excel（文件名以 GEI 开头）。
-    忽略打开文件时产生的临时文件（~$ 开头）。
+    查找该品牌最新的鲸芽导出Excel：优先 JINGYA_EXPORT_DIR/<品牌>_jingya_export*.xlsx，
+    找不到再回退旧的 GEI_EXPORT_BASE/<品牌>/GEI*.xlsx。
     """
-    brand_l = brand.lower().strip()
-    search_dir = Path(GEI_EXPORT_BASE) / brand_l
-    if not search_dir.exists():
-        raise FileNotFoundError(f"未找到品牌目录: {search_dir}")
-
-    candidates = [
-        p for p in search_dir.glob("GEI*.xlsx")
-        if not p.name.startswith("~$")
-    ]
-    if not candidates:
-        raise FileNotFoundError(f"{search_dir} 下未找到 GEI*.xlsx 文件")
-
-    latest = max(candidates, key=lambda p: p.stat().st_mtime)
-    print(f"[INFO] 自动匹配到最新鲸芽导出文件: {latest}")
+    from channels.jingya.ingest.jingya_export_file import find_jingya_export_file
+    latest = find_jingya_export_file(brand)
+    if latest is None:
+        raise FileNotFoundError(f"未找到 {brand} 的鲸芽导出文件")
     return str(latest)
 
 
@@ -203,7 +193,7 @@ def check_jingya_stock_mismatch(
 
     鲸芽导出中"未铺货"的商品通常"可售库存"为空，视为无可比数据，不计入 mismatch。
 
-    jingya_excel_path 不传时，自动去 GEI_EXPORT_BASE/<品牌>/ 下查找最新的 GEI*.xlsx。
+    jingya_excel_path 不传时，自动去 JINGYA_EXPORT_DIR 下查找最新的 <品牌>_jingya_export*.xlsx。
     """
     if jingya_excel_path is None:
         jingya_excel_path = _find_latest_gei_excel(brand)
@@ -259,7 +249,7 @@ if __name__ == "__main__":
     parser.add_argument("--brand", required=True, help="品牌名，例如 clarks / camper / geox / ecco / barbour")
     parser.add_argument(
         "--excel", default=None,
-        help="可选，手动指定鲸芽导出Excel路径；不填则自动去 GEI_EXPORT_BASE/<品牌>/ 下查找最新的 GEI*.xlsx",
+        help="可选，手动指定鲸芽导出Excel路径；不填则自动去 JINGYA_EXPORT_DIR 下查找最新的 <品牌>_jingya_export*.xlsx",
     )
     parser.add_argument("--output", default=None, help="可选，差异报告输出路径（默认按品牌路径自动生成）")
     parser.add_argument("--tolerance", type=int, default=0, help="允许的库存差异容忍值，默认0（严格相等）")

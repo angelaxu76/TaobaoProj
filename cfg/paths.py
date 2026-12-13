@@ -93,6 +93,12 @@ JINGYA_PRICE_EXPORT_DIR = resolve_shared_path(r"\\vmware-host\Shared Folders\VMS
 # 鲸芽后台导出的渠道产品目录文件（GEI@sales_catalogue_export@...xlsx）存放目录，按品牌分子目录
 GEI_EXPORT_BASE = Path(gei_shared_path())  # 本机 E:\shared\GEI_SHARED，VM 内走共享盘
 
+# 鲸芽导出 Excel 统一存放目录（所有品牌放一起，按文件名区分品牌）：
+#   camper_jingya_export.xlsx / clarks_jingya_export_1213.xlsx / barbour_jingya_export.xlsx ...
+#   规则：文件名以 "<品牌小写>_jingya_export" 开头，同品牌有多个时取修改时间最新的。
+# 本机 E:\shared\GEI_SHARED\jingya_export，VM 内 \\vmware-host\Shared Folders\shared\jingya_export
+JINGYA_EXPORT_DIR = GEI_EXPORT_BASE / "jingya_export"
+
 # 发布黑名单已迁到数据库表 publish_blocklist（见 ops/blocklist/）。
 # 以下路径仅用于：旧 Excel 迁移（run_init_blocklist）和导出 Excel 的默认目录。
 # 按顺序取第一个存在的目录（VM 内优先走共享盘，宿主机回退到 E:\shared\GEI_SHARED）。

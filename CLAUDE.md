@@ -202,3 +202,4 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 - 品牌 key 统一小写：`"barbour"`, `"camper"`, `"clarks"`, `"ecco"`, `"geox"`
 - 所有 TXT 商品文件编码为 UTF-8
 - 新增业务脚本优先放 `channels/jingya/` 对应子目录或 `ops/`，不放 `helper/`
+- 鲸芽导出 Excel 统一放 `JINGYA_EXPORT_DIR`（本机 `E:\shared\GEI_SHARED\jingya_export`），文件名 `<品牌>_jingya_export*.xlsx`；查找统一用 `channels/jingya/ingest/jingya_export_file.py` 的 `find_jingya_export_file(brand)`（找不到时回退旧的按品牌子目录 GEI*.xlsx）

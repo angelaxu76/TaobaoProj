@@ -55,13 +55,7 @@ def _read_gei_as_str(gei_file: Path) -> pd.DataFrame:
     return df
 
 
-def find_latest_gei_file(document_dir: Path) -> Path | None:
-    files = list(document_dir.glob("GEI@sales_catalogue_export@*.xlsx"))
-    if not files:
-        return None
-    latest = max(files, key=lambda f: f.stat().st_mtime)
-    print(f"📄 使用文件: {latest.name}")
-    return latest
+from channels.jingya.ingest.jingya_export_file import find_jingya_export_file
 
 def insert_jingyaid_to_db(brand: str, debug: bool = False):
     """
@@ -77,13 +71,12 @@ def insert_jingyaid_to_db(brand: str, debug: bool = False):
         raise ValueError(f"❌ 不支持的品牌: {brand}")
 
     config = BRAND_CONFIG[brand]
-    document_dir = Path(config.get("GEI_DIR", Path(config["BASE"]) / "document"))
     output_dir = Path(config["OUTPUT_DIR"])
     output_dir.mkdir(parents=True, exist_ok=True)
     db_config = config["PGSQL_CONFIG"]
     table_name = config["TABLE_NAME"]
 
-    gei_file = find_latest_gei_file(document_dir)
+    gei_file = find_jingya_export_file(brand)
     if gei_file is None:
         print(f"⏭️ 未找到 GEI 文件，跳过 insert_jingyaid_to_db（{brand}）")
         return
@@ -223,14 +216,13 @@ def insert_missing_products_with_zero_stock(brand: str):
         raise ValueError(f"❌ 不支持的品牌: {brand}")
 
     config = BRAND_CONFIG[brand]
-    document_dir = Path(config.get("GEI_DIR", Path(config["BASE"]) / "document"))
     output_dir = Path(config["OUTPUT_DIR"])
     output_dir.mkdir(parents=True, exist_ok=True)
 
     db_config = config["PGSQL_CONFIG"]
     table_name = config["TABLE_NAME"]
 
-    gei_file = find_latest_gei_file(document_dir)
+    gei_file = find_jingya_export_file(brand)
     if gei_file is None:
         print(f"⏭️ 未找到 GEI 文件，跳过 insert_missing_products_with_zero_stock（{brand}）")
         return

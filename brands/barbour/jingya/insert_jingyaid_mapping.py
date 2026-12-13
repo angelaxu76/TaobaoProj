@@ -24,11 +24,12 @@ import psycopg2
 from config import BRAND_CONFIG  # 需配置 BRAND_CONFIG["barbour"]:{TABLE_NAME,PGSQL_CONFIG,BASE,OUTPUT_DIR}
 
 # ========= 公用工具 =========
-def find_latest_gei_file(document_dir: Path) -> Path:
-    files = list(document_dir.glob("GEI@sales_catalogue_export@*.xlsx"))
-    if not files:
-        raise FileNotFoundError("未找到 GEI@sales_catalogue_export@*.xlsx")
-    return max(files, key=lambda f: f.stat().st_mtime)
+def find_latest_gei_file(brand: str) -> Path:
+    from channels.jingya.ingest.jingya_export_file import find_jingya_export_file
+    f = find_jingya_export_file(brand)
+    if f is None:
+        raise FileNotFoundError(f"未找到 {brand}_jingya_export*.xlsx")
+    return f
 
 def normalize_col(col: str) -> str:
     """列名归一：去空格、全角转半角、去尾部标点，统一为小写"""
@@ -152,10 +153,9 @@ def insert_missing_products_with_zero_stock(brand: str):
     cfg = BRAND_CONFIG[brand]
     table = cfg["TABLE_NAME"]          # 'barbour_inventory'
     db    = cfg["PGSQL_CONFIG"]
-    doc   = Path(cfg.get("GEI_DIR", Path(cfg["BASE"]) / "document"))
     out   = Path(cfg["OUTPUT_DIR"]); out.mkdir(parents=True, exist_ok=True)
 
-    gei = find_latest_gei_file(doc)
+    gei = find_latest_gei_file(brand)
     print(f"[占位] 使用文件：{gei}")
     df, key_sku_id, key_sku_name, key_item_id, key_ch_prod, key_ch_item = _load_excel_with_colmap(gei)
 
@@ -223,10 +223,9 @@ def insert_jingyaid_to_db(brand: str):
     cfg = BRAND_CONFIG[brand]
     table = cfg["TABLE_NAME"]
     db    = cfg["PGSQL_CONFIG"]
-    doc   = Path(cfg.get("GEI_DIR", Path(cfg["BASE"]) / "document"))
     out   = Path(cfg["OUTPUT_DIR"]); out.mkdir(parents=True, exist_ok=True)
 
-    gei = find_latest_gei_file(doc)
+    gei = find_latest_gei_file(brand)
     print(f"[绑定] 使用文件：{gei}")
     df, key_sku_id, key_sku_name, key_item_id, key_ch_prod, key_ch_item = _load_excel_with_colmap(gei)
     _warn_nosize_merchant_code(df, key_sku_name)

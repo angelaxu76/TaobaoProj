@@ -1,48 +1,37 @@
-from config import CAMPER, DESKTOP_DIR
+from config import DESKTOP_DIR
 from channels.jingya.maintenance.export_low_stock_products import export_low_stock_channel_products
 from brands.barbour.pipeline.session_config import ONE_SIZE_PREFIXES
 
+# 每个品牌一组参数；某个品牌出错（如 Excel 文件被打开）只跳过该品牌，不影响其他品牌
+BRAND_JOBS = [
+    {"brand": "geox",    "stock_threshold": 7},
+    {"brand": "clarks",  "stock_threshold": 7},
+    {"brand": "ecco",    "stock_threshold": 7},
+    {"brand": "camper",  "stock_threshold": 8},
+    # 帽子/围巾/包等均码商品只在无货时导出
+    {"brand": "barbour", "stock_threshold": 7, "one_size_prefixes": ONE_SIZE_PREFIXES},
+]
+
+
 def main():
-    export_low_stock_channel_products(
-    brand="geox",
-    stock_threshold=7,
-    output_excel_path=str(DESKTOP_DIR / "remove_geox.xlsx"),
-    max_allowed_size_count=2,  # 默认就是 2，不写也可以
-    )
+    failed = []
+    for job in BRAND_JOBS:
+        brand = job["brand"]
+        try:
+            export_low_stock_channel_products(
+                output_excel_path=str(DESKTOP_DIR / f"remove_{brand}.xlsx"),
+                max_allowed_size_count=2,
+                **job,
+            )
+        except Exception as e:
+            print(f"❌ {brand} 导出失败，已跳过: {e}")
+            failed.append(brand)
+
+    if failed:
+        print(f"⚠️ 完成，但以下品牌失败: {', '.join(failed)}（检查对应 Excel 是否被打开）")
+    else:
+        print("✅ 全部品牌导出完成")
 
 
-    export_low_stock_channel_products(
-    brand="clarks",
-    stock_threshold=7,
-    output_excel_path=str(DESKTOP_DIR / "remove_clarks.xlsx"),
-    max_allowed_size_count=2,  # 默认就是 2，不写也可以
-    )
-
-    export_low_stock_channel_products(
-    brand="ecco",
-    stock_threshold=7,
-    output_excel_path=str(DESKTOP_DIR / "remove_ecco.xlsx"),
-    max_allowed_size_count=2,  # 默认就是 2，不写也可以
-    )
-
-    export_low_stock_channel_products(
-    brand="camper",
-    stock_threshold=8,
-    output_excel_path=str(DESKTOP_DIR / "remove_camper.xlsx"),
-    max_allowed_size_count=2,  # 默认就是 2，不写也可以
-    )
-
-    export_low_stock_channel_products(
-    brand="barbour",
-    stock_threshold=7,
-    output_excel_path=str(DESKTOP_DIR / "remove_barbour.xlsx"),
-    max_allowed_size_count=2,  # 默认就是 2，不写也可以
-    one_size_prefixes=ONE_SIZE_PREFIXES,  # 帽子/围巾/包等均码商品只在无货时导出
-    )
-
-
-
-
-    print(f"output complete..........")
 if __name__ == "__main__":
     main()
