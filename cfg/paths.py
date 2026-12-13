@@ -99,6 +99,17 @@ GEI_EXPORT_BASE = Path(gei_shared_path())  # 本机 E:\shared\GEI_SHARED，VM �
 # 本机 E:\shared\GEI_SHARED\jingya_export，VM 内 \\vmware-host\Shared Folders\shared\jingya_export
 JINGYA_EXPORT_DIR = GEI_EXPORT_BASE / "jingya_export"
 
+# 淘宝店铺导出的价格 Excel 统一存放目录（所有品牌、所有店铺放一起）：
+#   文件名 "<店铺>_<品牌小写>.xlsx"，如 英国伦敦代购_camper.xlsx / 五小剑_clarks.xlsx / fireman_ecco.xlsx
+# 本机 E:\shared\GEI_SHARED\store_prices，VM 内 \\vmware-host\Shared Folders\shared\store_prices
+STORE_PRICES_DIR = GEI_EXPORT_BASE / "store_prices"
+
+# 店铺改价黑名单（保价期内不改价的商品编码）统一存放目录：
+#   文件名 "<品牌小写>_exclude.xlsx"，如 camper_exclude.xlsx；由 ops/pricing/run_generate_exclude_from_orders.py 生成
+# 注意：不要放进 STORE_PRICES_DIR（那里 *_<品牌>.xlsx 都会被当成店铺价格文件）
+# 本机 E:\shared\GEI_SHARED\exclude，VM 内 \\vmware-host\Shared Folders\shared\exclude
+PRICE_EXCLUDE_DIR = GEI_EXPORT_BASE / "exclude"
+
 # 发布黑名单已迁到数据库表 publish_blocklist（见 ops/blocklist/）。
 # 以下路径仅用于：旧 Excel 迁移（run_init_blocklist）和导出 Excel 的默认目录。
 # 按顺序取第一个存在的目录（VM 内优先走共享盘，宿主机回退到 E:\shared\GEI_SHARED）。

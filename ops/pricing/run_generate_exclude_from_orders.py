@@ -1,6 +1,6 @@
 """
 从鲸芽订单 Excel 中提取各品牌已售商品编码，
-每个品牌生成一个单列 Excel（exclude 白名单），
+每个品牌生成一个单列 Excel（exclude 黑名单），统一写到 PRICE_EXCLUDE_DIR/<品牌>_exclude.xlsx，
 用于价格修改时跳过这些商品（15天保价承诺期内不改价）。
 
 商品编码解析方式：从"货品名称"提取"尺码"前最后一段 ASCII，例如：
@@ -18,11 +18,11 @@ import re
 import glob
 import pandas as pd
 
-from config import DOWNLOADS_DIR, GEI_EXPORT_BASE
+from config import DOWNLOADS_DIR, PRICE_EXCLUDE_DIR
 
 # ==================== 参数 ====================
 INPUT_DIR    = str(DOWNLOADS_DIR)       # 订单 Excel 所在目录
-SHARED_ROOT  = str(GEI_EXPORT_BASE)     # 共享目录根路径
+EXCLUDE_DIR  = str(PRICE_EXCLUDE_DIR)   # 输出：所有品牌统一目录，文件名 <品牌>_exclude.xlsx
 # ==============================================
 
 # 货品名称里"尺码"前最后一段连续 ASCII（含短横）即为商品编码
@@ -88,7 +88,7 @@ def _process_file(filepath: str) -> pd.DataFrame:
     return sub[["商品编码", "brand"]]
 
 
-def export_sold_exclude_codes(input_dir: str, shared_root: str):
+def export_sold_exclude_codes(input_dir: str, exclude_dir: str):
     files = (
         glob.glob(os.path.join(input_dir, "*.xlsx")) +
         glob.glob(os.path.join(input_dir, "*.xls"))
@@ -111,11 +111,8 @@ def export_sold_exclude_codes(input_dir: str, shared_root: str):
 
     final = pd.concat(rows, ignore_index=True)
 
+    os.makedirs(exclude_dir, exist_ok=True)
     for brand, group in final.groupby("brand"):
-        brand_dir = os.path.join(shared_root, brand)
-        if not os.path.isdir(brand_dir):
-            print(f"[WARN] 目录不存在，已跳过: {brand_dir}")
-            continue
         codes = (
             group["商品编码"]
             .drop_duplicates()
@@ -123,10 +120,10 @@ def export_sold_exclude_codes(input_dir: str, shared_root: str):
             .reset_index(drop=True)
             .to_frame(name="商品编码")
         )
-        out_path = os.path.join(brand_dir, "exclude.xlsx")
+        out_path = os.path.join(exclude_dir, f"{brand}_exclude.xlsx")
         codes.to_excel(out_path, index=False, sheet_name="Sheet1")
         print(f"[DONE] {brand}: {len(codes)} 个唯一编码 → {out_path}")
 
 
 if __name__ == "__main__":
-    export_sold_exclude_codes(INPUT_DIR, SHARED_ROOT)
+    export_sold_exclude_codes(INPUT_DIR, EXCLUDE_DIR)

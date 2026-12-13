@@ -1,6 +1,6 @@
 from pathlib import Path
 import pandas as pd
-from config import TOAST, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path, stock_exclude_path
+from config import TOAST, JINGYA_PRICE_EXPORT_DIR, STORE_PRICES_DIR, PRICE_EXCLUDE_DIR, resolve_shared_path, gei_shared_path, stock_exclude_path
 from channels.jingya.ingest.import_channel_info import insert_jingyaid_to_db,insert_missing_products_with_zero_stock
 from channels.jingya.export.export_stock_to_excel import export_stock_excel
 from channels.jingya.export.export_channel_price_excel_jingya import export_jiangya_channel_prices
@@ -9,6 +9,7 @@ from channels.jingya.ingest.import_txt_to_db import import_txt_to_db_supplier
 from channels.jingya.export.export_gender_split_excel import export_gender_split_excel
 from channels.jingya.export.generate_publication_excel_outerwear import generate_publication_excels_clothing
 from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import generate_price_excels_bulk
+from channels.jingya.pricing.store_price_files import price_exclude_file
 from brands.toast.collect_product_links import toast_get_links
 from brands.toast.fetch_product_info import toast_fetch_all
 from channels.jingya.maintenance.export_low_stock_products import export_low_stock_for_brand
@@ -16,9 +17,9 @@ from channels.jingya.maintenance.generate_missing_links_for_brand import generat
 from channels.jingya.maintenance.generate_empty_product_links_for_brand import generate_empty_product_links_for_brand
 
 
-STORE_PRICE_INPUT_DIR = gei_shared_path(r"toast\store_prices")
+STORE_PRICE_INPUT_DIR = str(STORE_PRICES_DIR)  # 所有品牌统一目录，文件名 <店铺>_toast.xlsx
 STORE_PRICE_OUTPUT_DIR = resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\toast\store_prices")
-BLACKLIST_EXCEL_FILE = gei_shared_path(r"toast\exclude.xlsx")
+BLACKLIST_EXCEL_FILE = str(PRICE_EXCLUDE_DIR / "toast_exclude.xlsx")  # 所有品牌统一黑名单目录
 
 
 def ensure_default_inputs():
@@ -26,9 +27,9 @@ def ensure_default_inputs():
     新品牌尚未在鲸芽发布商品：按其他品牌的目录结构建好默认目录和空 Excel。
     - GEI_DIR：鲸芽导出 GEI@sales_catalogue_export@*.xlsx 放这里；为空时相关步骤自动跳过
     - store_prices：各淘宝店铺导出的价格 Excel；为空时改价步骤自动跳过
-    - exclude.xlsx：黑名单（仅表头 商品编码），等同于不启用黑名单
+    - toast_exclude.xlsx：黑名单（仅表头 商品编码），等同于不启用黑名单
     """
-    for d in (TOAST["GEI_DIR"], STORE_PRICE_INPUT_DIR, STORE_PRICE_OUTPUT_DIR, JINGYA_PRICE_EXPORT_DIR):
+    for d in (TOAST["GEI_DIR"], STORE_PRICE_INPUT_DIR, STORE_PRICE_OUTPUT_DIR, JINGYA_PRICE_EXPORT_DIR, PRICE_EXCLUDE_DIR):
         Path(d).mkdir(parents=True, exist_ok=True)
 
     blacklist = Path(BLACKLIST_EXCEL_FILE)
@@ -98,7 +99,7 @@ def main():
         output_dir=STORE_PRICE_OUTPUT_DIR,
         suffix="_价格",                # 输出文件后缀，可改成 _for_import 等
         drop_rows_without_price=False,  # 不丢行，查不到的价格留空
-        blacklist_excel_file=BLACKLIST_EXCEL_FILE,
+        blacklist_excel_file=price_exclude_file("toast"),  # 新目录没有时回退旧 toast\exclude.xlsx
         allow_blacklist_price_increase=True,  # 开关：True=黑名单商品仅涨价可调、降价不动；False=涨降价都不动
     )
 

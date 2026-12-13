@@ -15,6 +15,7 @@ from channels.jingya.export.generate_publication_excel_shoes import generate_pub
 from channels.jingya.export.export_stock_to_excel import export_stock_excel
 from channels.jingya.export.export_channel_price_excel_jingya import export_jiangya_channel_prices
 from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import generate_price_excels_bulk
+from channels.jingya.pricing.store_price_files import price_exclude_file
 from channels.jingya.maintenance.generate_missing_links_for_brand import generate_missing_links_for_brand
 from channels.jingya.maintenance.generate_empty_product_links_for_brand import generate_empty_product_links_for_brand
 
@@ -103,11 +104,11 @@ def main():
     print("\n🟡 Step: 6️⃣ 获取excel文件用来更新淘宝店铺价格")
     generate_price_excels_bulk(
         brand="clarks",
-        input_dir=gei_shared_path(r"clarks\store_prices"),
+        input_dir=None,  # 统一目录 STORE_PRICES_DIR 下的 <店铺>_clarks.xlsx
         output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\clarks\store_prices"),
         suffix="_价格",                # 输出文件后缀，可改成 _for_import 等
         drop_rows_without_price=False,
-        blacklist_excel_file=gei_shared_path(r"clarks\exclude.xlsx"), # 不丢行，查不到的价格留空
+        blacklist_excel_file=price_exclude_file("clarks"),  # 统一目录 PRICE_EXCLUDE_DIR\clarks_exclude.xlsx
         allow_blacklist_price_increase=True,  # 黑名单商品仅允许涨价（降价/持平不动）
     )
 

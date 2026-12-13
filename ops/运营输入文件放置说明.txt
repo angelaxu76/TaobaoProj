@@ -1,0 +1,90 @@
+运营输入文件放置说明（2026-12 起，所有品牌集中放置）
+==================================================
+
+一、总根目录
+------------
+  本机（宿主机）：E:\shared\GEI_SHARED
+  虚拟机 VM 内  ：\\vmware-host\Shared Folders\shared
+  （两个是同一个共享盘，程序会自动判断在哪边运行，不用改代码）
+
+下面三类文件，各品牌都放进同一个子目录，靠「文件名」区分品牌。
+品牌名一律小写：camper / clarks / ecco / geox / barbour / toast / marksandspencer / reiss
+
+
+二、鲸芽导出的商品目录 Excel  →  jingya_export\
+------------------------------------------------
+  目录：E:\shared\GEI_SHARED\jingya_export\
+  命名：<品牌>_jingya_export.xlsx
+        例：camper_jingya_export.xlsx
+            clarks_jingya_export_1213.xlsx   （后面加日期也可以）
+  来源：鲸芽后台导出的 GEI@sales_catalogue_export@xxxx.xlsx，下载后改名放进来
+  规则：同一品牌有多个文件时，自动用「修改时间最新」的那个；
+        运行时会打印用了哪个文件和修改时间，注意看是不是今天的
+  用到它的程序：
+    - insert_jingyaid_to_db / insert_missing_products_with_zero_stock
+      （各品牌 brands\<品牌>\pipeline\prepare_jingya_listing.py，Barbour 也一样）
+    - channels\jingya\check\check_jingya_stock_mismatch.py（库存核对）
+
+
+三、淘宝店铺导出的价格 Excel  →  store_prices\
+-----------------------------------------------
+  目录：E:\shared\GEI_SHARED\store_prices\
+  命名：<店铺>_<品牌>.xlsx      （品牌必须放在最后，用下划线连接）
+        例：英国伦敦代购_camper.xlsx
+            五小剑_camper.xlsx
+            fireman_clarks.xlsx
+  规则：程序按文件名末尾的 _<品牌> 挑出该品牌的所有店铺文件，
+        下划线前面的部分就是店铺名
+  注意：这个目录里只放店铺价格文件，不要放其它 xlsx（黑名单等放别处）
+  用到它的程序：
+    - generate_price_excels_bulk（各品牌 pipeline 的“生成淘宝店铺价格”步骤）
+    - ops\pricing\run_generate_taobao_price_excel_all_brands.py（一次跑全部品牌）
+    - ops\pricing\run_store_price_diff_check.py（店铺间一口价差异）
+    - ops\pricing\run_taobao_profit_report.py（利润率/倒挂检查）
+  输出位置没变：\\vmware-host\Shared Folders\VMShared\<品牌>\store_prices\
+
+
+四、店铺改价黑名单（保价期内不改价）  →  exclude\
+-------------------------------------------------
+  目录：E:\shared\GEI_SHARED\exclude\
+  命名：<品牌>_exclude.xlsx
+        例：camper_exclude.xlsx、clarks_exclude.xlsx
+  内容：一列「商品编码」
+  生成：把鲸芽订单 Excel 放到「下载」文件夹，运行
+          ops\pricing\run_generate_exclude_from_orders.py
+        会自动按品牌写出 <品牌>_exclude.xlsx 到这个目录（覆盖旧的）
+  没有该品牌的文件 = 不启用黑名单，所有商品正常改价
+
+
+五、过渡期的自动回退（旧目录）
+------------------------------
+  新目录里找不到某品牌的文件时，程序会回退去读旧位置，并打印 ⚠️ 提示：
+    鲸芽导出  ：E:\shared\GEI_SHARED\<品牌>\GEI*.xlsx
+    店铺价格  ：E:\shared\GEI_SHARED\<品牌>\store_prices\*.xlsx
+    黑名单    ：E:\shared\GEI_SHARED\<品牌>\exclude.xlsx
+  ★ 店铺价格：只要新目录里有该品牌「任意一个」店铺文件，就只读新目录，
+    不再读旧目录 → 同一品牌的几个店铺要一起放进新目录，别只放一个。
+  ★ 全部迁移完后，建议删掉旧位置的这些文件，避免忘记导出时误用旧数据。
+    看到 ⚠️ 回退提示，就说明还有旧文件在被使用。
+
+
+六、没有改动、仍在各品牌目录的文件
+----------------------------------
+  - stock_exclude.xlsx（鲸芽库存导出排除名单）：仍在 E:\shared\GEI_SHARED\<品牌>\
+  - Barbour 手动库存/价格：shared\barbour\barbour_manual_stock.xlsx / barbour_manual_price.xlsx
+
+
+七、每次操作速查
+----------------
+  1. 鲸芽后台导出商品目录 → 改名 <品牌>_jingya_export.xlsx → 放 jingya_export\
+  2. 各淘宝店铺导出价格   → 命名 <店铺>_<品牌>.xlsx        → 放 store_prices\
+  3. （需要时）订单 Excel 放「下载」→ 跑 run_generate_exclude_from_orders.py
+  4. 运行对应品牌的 brands\<品牌>\pipeline\prepare_jingya_listing.py
+  5. 看控制台输出：📄/📂/🚫 = 用了新目录文件；⚠️ = 回退了旧文件；❌ = 没找到文件
+
+
+代码位置（给开发参考）
+----------------------
+  路径常量：cfg\paths.py → JINGYA_EXPORT_DIR / STORE_PRICES_DIR / PRICE_EXCLUDE_DIR
+  查找逻辑：channels\jingya\ingest\jingya_export_file.py  → find_jingya_export_file(brand)
+            channels\jingya\pricing\store_price_files.py  → list_store_price_files(brand) / price_exclude_file(brand)

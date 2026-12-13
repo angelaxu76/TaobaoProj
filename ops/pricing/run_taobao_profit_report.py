@@ -8,7 +8,8 @@
 # 到手价（分销商价）= 一口价 × (1 - STORE_DISCOUNT) × (1 - COUPON_RATE) × (1 - TAX_RATE)
 # 利润率           = (到手价 - 鲸芽未税价) / 鲸芽未税价
 #
-# 输入：GEI_SHARED/{品牌}/store_prices/*.xlsx（店铺导出，一个店铺一个文件，多店铺合并到同一个 Excel）
+# 输入：统一目录 STORE_PRICES_DIR 下的 <店铺>_<品牌>.xlsx（一个店铺一个文件，多店铺合并到同一个 Excel；
+#       没有时回退旧的 GEI_SHARED/{品牌}/store_prices/）
 # 修改下面 [运行参数] 后直接运行。
 
 from cfg.paths import DESKTOP_DIR, GEI_EXPORT_BASE
@@ -51,14 +52,9 @@ def main():
 
     results = []
     for brand in BRANDS:
-        input_dir = GEI_EXPORT_BASE / brand / "store_prices"
-        print(f"\n── {brand.upper()} ── {input_dir}")
-        if not input_dir.exists():
-            print("  [SKIP] 目录不存在")
-            results.append((brand, None, "目录不存在"))
-            continue
+        print(f"\n── {brand.upper()} ──")
         try:
-            stats = run_brand(brand, input_dir, OUTPUT_DIR, params)
+            stats = run_brand(brand, None, OUTPUT_DIR, params)
             results.append((brand, stats, None if stats else "无输入文件"))
         except Exception as e:
             import traceback

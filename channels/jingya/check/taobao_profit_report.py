@@ -230,11 +230,13 @@ def export_profit_report(df: pd.DataFrame, out_path: Path, params: ProfitParams)
     return {"total": len(df), "inverted": len(inverted), "high": len(high), "no_db": len(no_db)}
 
 
-def run_brand(brand: str, input_dir: Path, output_dir: Path, params: ProfitParams) -> dict | None:
+def run_brand(brand: str, input_dir: Path | None, output_dir: Path, params: ProfitParams) -> dict | None:
+    """input_dir 为 None 时从统一目录 STORE_PRICES_DIR 取 <店铺>_<品牌>.xlsx（见 store_price_files.py）。"""
+    from channels.jingya.pricing.store_price_files import list_store_price_files
     brand = brand.lower().strip()
-    files = sorted(p for p in Path(input_dir).glob("*.xlsx") if not p.name.startswith("~$"))
+    files = list_store_price_files(brand, input_dir)
     if not files:
-        print(f"  [SKIP] {input_dir} 下没有 xlsx")
+        print(f"  [SKIP] 没有 {brand} 店铺价格文件")
         return None
     df = build_profit_table(brand, files, params)
     out = Path(output_dir) / f"{brand}_淘宝利润率_{datetime.now():%Y%m%d_%H%M}.xlsx"

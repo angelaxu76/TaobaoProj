@@ -148,8 +148,10 @@ STOCK_EXPORT_DIR     = resolve_shared_path(r"\\vmware-host\Shared Folders\VMShar
 PRICE_EXPORT_DIR     = JINGYA_PRICE_EXPORT_DIR  # 所有品牌共用 VMShared\input_price（见 cfg/paths.py）
 
 # ── D 阶段：淘宝店铺价格导出 ──────────────────────────────────────
-# 淘宝店铺导出的 Excel 所在文件夹（每个店铺一个文件）
-STORE_PRICE_INPUT_DIR  = gei_shared_path(r"barbour\store_prices")
+# 淘宝店铺导出的 Excel 所在文件夹：所有品牌统一目录，文件名 <店铺>_barbour.xlsx
+# （统一目录里没有 barbour 文件时自动回退旧的 barbour\store_prices）
+from config import STORE_PRICES_DIR
+STORE_PRICE_INPUT_DIR  = str(STORE_PRICES_DIR)
 # 生成的店铺价格导入表保存位置
 STORE_PRICE_OUTPUT_DIR = resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\barbour\store_prices")
 

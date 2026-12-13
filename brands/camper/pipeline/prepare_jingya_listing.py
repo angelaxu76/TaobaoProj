@@ -10,6 +10,7 @@ from channels.jingya.maintenance.disable_low_stock_products import disable_low_s
 from channels.jingya.export.export_gender_split_excel import export_gender_split_excel
 from channels.jingya.export.generate_publication_excel_shoes import generate_publication_excels
 from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import generate_price_excels_bulk
+from channels.jingya.pricing.store_price_files import price_exclude_file
 from brands.camper.fetch_product_info import camper_fetch_product_info
 from brands.camper.collect_product_links import camper_get_links
 from channels.jingya.maintenance.export_low_stock_products import export_low_stock_for_brand
@@ -81,11 +82,11 @@ def main():
     print("\n🟡 Step: 6️⃣ 获取excel文件，用来更新各个淘宝店铺价格，输入文件夹可以是多个店铺的导出文件")
     generate_price_excels_bulk(
         brand="camper",
-        input_dir=gei_shared_path(r"camper\store_prices"),
+        input_dir=None,  # 统一目录 STORE_PRICES_DIR 下的 <店铺>_camper.xlsx
         output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\camper\store_prices"),
         suffix="_价格",                # 输出文件后缀，可改成 _for_import 等
         drop_rows_without_price=False,
-        blacklist_excel_file=gei_shared_path(r"camper\exclude.xlsx"), # 不丢行，查不到的价格留空
+        blacklist_excel_file=price_exclude_file("camper"),  # 统一目录 PRICE_EXCLUDE_DIR\camper_exclude.xlsx
         allow_blacklist_price_increase=True,  # 开关：True=黑名单商品仅涨价可调、降价不动；False=涨降价都不动
     )
 

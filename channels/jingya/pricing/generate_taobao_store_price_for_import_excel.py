@@ -358,8 +358,8 @@ def generate_price_excel(
 # ===== 批量：处理 input_dir 下所有 Excel =====
 def generate_price_excels_bulk(
     brand: str,
-    input_dir: str,
-    output_dir: str,
+    input_dir: str | None = None,
+    output_dir: str = "",
     suffix: str = "_价格",
     drop_rows_without_price: bool = True,
     blacklist_excel_file: str | None = None,
@@ -369,6 +369,9 @@ def generate_price_excels_bulk(
     从 input_dir 中批量读取店铺 Excel（每个代表一个店铺），
     调用 _generate_price_excel_from_file() 生成对应价格表，
     并输出到 output_dir。
+
+    input_dir: 不传（推荐）= 统一目录 STORE_PRICES_DIR 下的 "<店铺>_<品牌>.xlsx"，
+               没有时回退旧的 GEI_SHARED/<品牌>/store_prices/。见 store_price_files.py。
 
     新增参数:
         blacklist_excel_file: 黑名单 Excel 的绝对路径。
@@ -383,7 +386,8 @@ def generate_price_excels_bulk(
                               非黑名单商品不受此开关影响。
     """
 
-    input_dir = Path(input_dir)
+    if not output_dir:
+        raise ValueError("output_dir 不能为空")
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -392,10 +396,11 @@ def generate_price_excels_bulk(
     pgsql_config = BRAND_CONFIG[brand]["PGSQL_CONFIG"]
     table_name = BRAND_CONFIG[brand]["TABLE_NAME"]
 
-    # 找出目录下所有 Excel 文件
-    excel_files = list(input_dir.glob("*.xlsx"))
+    # 找出该品牌的店铺 Excel（统一目录按文件名 _<品牌> 区分）
+    from channels.jingya.pricing.store_price_files import list_store_price_files
+    excel_files = list_store_price_files(brand, input_dir)
     if not excel_files:
-        print(f"⚠ 没找到任何 Excel 文件: {input_dir}")
+        print(f"⚠ 没找到任何 {brand} 店铺 Excel 文件")
         return
 
     print(f"[INFO] 共发现 {len(excel_files)} 个输入文件，将生成价格表...")

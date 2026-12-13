@@ -12,6 +12,7 @@ from channels.jingya.ingest.import_channel_info import insert_jingyaid_to_db,ins
 from channels.jingya.maintenance.generate_missing_links_for_brand import generate_missing_links_for_brand
 from channels.jingya.maintenance.generate_empty_product_links_for_brand import generate_empty_product_links_for_brand
 from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import generate_price_excels_bulk
+from channels.jingya.pricing.store_price_files import price_exclude_file
 
 import sys
 
@@ -96,11 +97,11 @@ def main():
 
     generate_price_excels_bulk(
         brand="geox",
-        input_dir=gei_shared_path(r"geox\store_prices"),
+        input_dir=None,  # 统一目录 STORE_PRICES_DIR 下的 <店铺>_geox.xlsx
         output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\geox\store_prices"),
         suffix="_价格",                # 输出文件后缀，可改成 _for_import 等
         drop_rows_without_price=False,
-        blacklist_excel_file=gei_shared_path(r"geox\exclude.xlsx"), # 不丢行，查不到的价格留空
+        blacklist_excel_file=price_exclude_file("geox"),  # 统一目录 PRICE_EXCLUDE_DIR\geox_exclude.xlsx
         allow_blacklist_price_increase=True,  # 黑名单商品仅允许涨价（降价/持平不动）
     )
 

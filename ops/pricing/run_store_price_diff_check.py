@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 # 同品牌、不同店铺间的一口价差异检查。
-# 输入：GEI_SHARED/{品牌}/store_prices/ 下的所有店铺 xlsx（每个文件 = 一个店铺）
+# 输入：统一目录 STORE_PRICES_DIR 下的 <店铺>_<品牌>.xlsx（每个文件 = 一个店铺；没有时回退旧的 GEI_SHARED/{品牌}/store_prices/）
 # 输出：桌面 store_price_diff_report/ 下的一个 xlsx，每个品牌一个 sheet
 #
 # 逻辑：
@@ -17,6 +17,7 @@ from datetime import date
 import pandas as pd
 
 from cfg.paths import DESKTOP_DIR, GEI_EXPORT_BASE
+from channels.jingya.pricing.store_price_files import list_store_price_files, store_name_of
 
 # ========== 运行参数（按需修改）==========
 
@@ -117,15 +118,7 @@ def _parse_store_file(file_path: Path) -> pd.DataFrame:
 
 
 def _compare_brand(brand: str) -> pd.DataFrame | None:
-    input_dir = GEI_SHARED / brand / "store_prices"
-    if not input_dir.exists():
-        print(f"  [SKIP] 输入目录不存在: {input_dir}")
-        return None
-
-    files = sorted(
-        f for f in list(input_dir.glob("*.xlsx")) + list(input_dir.glob("*.xls"))
-        if not f.name.startswith("~$")
-    )
+    files = list_store_price_files(brand)
     if len(files) < 2:
         print(f"  [SKIP] 店铺文件数量不足（{len(files)}个），跳过比较")
         return None
@@ -133,7 +126,7 @@ def _compare_brand(brand: str) -> pd.DataFrame | None:
     store_series: dict[str, pd.Series] = {}
     titles: dict[str, object] = {}
     for f in files:
-        store_name = f.stem
+        store_name = store_name_of(f, brand)
         try:
             df_p = _parse_store_file(f)
         except Exception as e:

@@ -29,6 +29,7 @@ from channels.jingya.export.generate_publication_excel_shoes import generate_pub
 
 # ====== 给淘宝店铺同步价格（沿用 Camper 通用逻辑，可选保留）======
 from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import generate_price_excels_bulk
+from channels.jingya.pricing.store_price_files import price_exclude_file
 from channels.jingya.maintenance.generate_missing_links_for_brand import generate_missing_links_for_brand
 from channels.jingya.maintenance.generate_empty_product_links_for_brand import generate_empty_product_links_for_brand
 
@@ -90,11 +91,11 @@ def main():
     print("\n🟡 Step: 9️⃣ 生成淘宝店铺价格导入文件（可选，沿用 Camper 的店铺价逻辑）")
     generate_price_excels_bulk(
         brand="ecco",
-        input_dir=gei_shared_path(r"ecco\store_prices"),
+        input_dir=None,  # 统一目录 STORE_PRICES_DIR 下的 <店铺>_ecco.xlsx
         output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\ecco\store_prices"),
         suffix="_价格",
         drop_rows_without_price=False,
-        blacklist_excel_file=gei_shared_path(r"ecco\exclude.xlsx"), # 不丢行，查不到的价格留空
+        blacklist_excel_file=price_exclude_file("ecco"),  # 统一目录 PRICE_EXCLUDE_DIR\ecco_exclude.xlsx
         allow_blacklist_price_increase=True,  # 黑名单商品仅允许涨价（降价/持平不动）
     )
 

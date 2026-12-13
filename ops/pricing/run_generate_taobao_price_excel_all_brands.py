@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # 一键为多个品牌生成"淘宝店铺价格导入表"（宝贝id | skuid | 调整后价格）。
-# 输入：GEI_SHARED/{品牌}/store_prices/ 下的所有店铺导出 xlsx
-# 黑名单：GEI_SHARED/{品牌}/exclude.xlsx（存在则启用，不存在则忽略）
+# 输入：统一目录 STORE_PRICES_DIR 下的 <店铺>_<品牌>.xlsx（没有时回退旧的 GEI_SHARED/{品牌}/store_prices/）
+# 黑名单：统一目录 PRICE_EXCLUDE_DIR 下的 <品牌>_exclude.xlsx（存在则启用，不存在则忽略）
 # 输出：OUTPUT_BASE/{品牌}/ 下，文件名 = 原文件名 + "_price.xlsx"
 #
 # 各品牌原本分散在 brands/{brand}/pipeline/prepare_jingya_listing.py 里单独调用，
@@ -13,9 +13,6 @@ from pathlib import Path
 
 # ========== 运行参数（按需修改）==========
 
-# 输入根目录：本机挂载的共享盘，对应 VM 里的 \\vmware-host\Shared Folders\shared
-GEI_SHARED = Path(r"E:\shared\GEI_SHARED")
-
 # 输出根目录：桌面下新建一个目录，每个品牌单独一个子目录
 OUTPUT_BASE = Path.home() / "Desktop" / "店铺价格导出"
 
@@ -25,19 +22,15 @@ SUFFIX = "_价格"
 # 缺价的行是否丢弃：False = 保留该行，价格留空
 DROP_ROWS_WITHOUT_PRICE = False
 
-# 要处理的品牌及其店铺导出目录 / 黑名单文件
-BRAND_TASKS = [
-    {"brand": "clarks", "input_dir": GEI_SHARED / "clarks" / "store_prices", "blacklist": GEI_SHARED / "clarks" / "exclude.xlsx"},
-    {"brand": "camper",  "input_dir": GEI_SHARED / "camper"  / "store_prices", "blacklist": GEI_SHARED / "camper"  / "exclude.xlsx"},
-    {"brand": "ecco",    "input_dir": GEI_SHARED / "ecco"    / "store_prices", "blacklist": GEI_SHARED / "ecco"    / "exclude.xlsx"},
-    {"brand": "geox",    "input_dir": GEI_SHARED / "geox"    / "store_prices", "blacklist": GEI_SHARED / "geox"    / "exclude.xlsx"},
-]
+# 要处理的品牌（店铺价格文件从 STORE_PRICES_DIR、黑名单从 PRICE_EXCLUDE_DIR 按文件名自动取）
+BRANDS = ["clarks", "camper", "ecco", "geox"]
 
 # ========== 执行 ==========
 
 from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import (
     generate_price_excels_bulk,
 )
+from channels.jingya.pricing.store_price_files import list_store_price_files, price_exclude_file
 
 
 def run_all():
@@ -48,32 +41,27 @@ def run_all():
     OUTPUT_BASE.mkdir(parents=True, exist_ok=True)
 
     results = []
-    for task in BRAND_TASKS:
-        brand = task["brand"]
-        input_dir = Path(task["input_dir"])
-        blacklist = Path(task["blacklist"])
+    for brand in BRANDS:
         output_dir = OUTPUT_BASE / brand
 
         print(f"\n{'─'*50}")
         print(f"  品牌: {brand.upper()}")
-        print(f"  输入: {input_dir}")
-        print(f"  黑名单: {blacklist if blacklist.exists() else '未找到，不启用'}")
+        blacklist = price_exclude_file(brand)
         print(f"  输出: {output_dir}")
         print(f"{'─'*50}")
 
-        if not input_dir.exists():
-            print(f"  [SKIP] 输入目录不存在，跳过。")
-            results.append((brand, "skipped", "输入目录不存在"))
+        if not list_store_price_files(brand):
+            results.append((brand, "skipped", "没有店铺价格文件"))
             continue
 
         try:
             generate_price_excels_bulk(
                 brand=brand,
-                input_dir=str(input_dir),
+                input_dir=None,
                 output_dir=str(output_dir),
                 suffix=SUFFIX,
                 drop_rows_without_price=DROP_ROWS_WITHOUT_PRICE,
-                blacklist_excel_file=str(blacklist) if blacklist.exists() else None,
+                blacklist_excel_file=blacklist,
             )
             results.append((brand, "ok", None))
         except Exception as e:
