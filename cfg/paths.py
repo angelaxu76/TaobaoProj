@@ -76,12 +76,22 @@ def first_existing_path(*paths) -> str:
 
 
 def stock_exclude_path(brand: str) -> str:
-    r"""各品牌鲸芽库存导出排除名单 stock_exclude.xlsx（VM 优先，本机回退 E:\shared\GEI_SHARED）。"""
+    r"""
+    各品牌鲸芽库存导出排除名单。
+    优先统一目录：<共享根>\exclude\<品牌>_stock_exclude.xlsx（与改价黑名单 <品牌>_exclude.xlsx 同目录）
+    没有时回退旧位置：<共享根>\<品牌>\stock_exclude.xlsx（打印 ⚠️）
+    都没有返回新路径（export_stock_excel 会提示“未找到，不做排除”）。
+    """
     b = brand.lower().strip()
-    return first_existing_path(
-        rf"\\vmware-host\Shared Folders\shared\{b}\stock_exclude.xlsx",
-        rf"E:\shared\GEI_SHARED\{b}\stock_exclude.xlsx",
-    )
+    new_path = Path(gei_shared_path("exclude")) / f"{b}_stock_exclude.xlsx"
+    if new_path.is_file():
+        print(f"🚫 [{b}] 库存排除名单: {new_path}")
+        return str(new_path)
+    legacy = Path(gei_shared_path(b)) / "stock_exclude.xlsx"
+    if legacy.is_file():
+        print(f"⚠️ [{b}] 未找到 {new_path}，回退旧库存排除名单: {legacy}")
+        return str(legacy)
+    return str(new_path)
 
 
 GEI_SHARED_BASE = Path(resolve_shared_path(r"\\vmware-host\Shared Folders\shared"))
@@ -104,8 +114,9 @@ JINGYA_EXPORT_DIR = GEI_EXPORT_BASE / "jingya_export"
 # 本机 E:\shared\GEI_SHARED\store_prices，VM 内 \\vmware-host\Shared Folders\shared\store_prices
 STORE_PRICES_DIR = GEI_EXPORT_BASE / "store_prices"
 
-# 店铺改价黑名单（保价期内不改价的商品编码）统一存放目录：
-#   文件名 "<品牌小写>_exclude.xlsx"，如 camper_exclude.xlsx；由 ops/pricing/run_generate_exclude_from_orders.py 生成
+# 排除名单统一存放目录（两种文件放一起，按文件名区分）：
+#   "<品牌小写>_exclude.xlsx"       店铺改价黑名单（保价期内不改价），由 ops/pricing/run_generate_exclude_from_orders.py 生成
+#   "<品牌小写>_stock_exclude.xlsx" 鲸芽库存导出排除名单（见 stock_exclude_path）
 # 注意：不要放进 STORE_PRICES_DIR（那里 *_<品牌>.xlsx 都会被当成店铺价格文件）
 # 本机 E:\shared\GEI_SHARED\exclude，VM 内 \\vmware-host\Shared Folders\shared\exclude
 PRICE_EXCLUDE_DIR = GEI_EXPORT_BASE / "exclude"

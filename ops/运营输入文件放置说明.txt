@@ -44,7 +44,7 @@
   输出位置没变：\\vmware-host\Shared Folders\VMShared\<品牌>\store_prices\
 
 
-四、店铺改价黑名单（保价期内不改价）  →  exclude\
+四、排除名单（改价黑名单 + 库存排除名单）  →  exclude\
 -------------------------------------------------
   目录：E:\shared\GEI_SHARED\exclude\
   命名：<品牌>_exclude.xlsx
@@ -55,6 +55,18 @@
         会自动按品牌写出 <品牌>_exclude.xlsx 到这个目录（覆盖旧的）
   没有该品牌的文件 = 不启用黑名单，所有商品正常改价
 
+  ── 同一目录还放「鲸芽库存导出排除名单」──
+  命名：<品牌>_stock_exclude.xlsx
+        例：camper_stock_exclude.xlsx、ecco_stock_exclude.xlsx
+  内容：编码列（列名含「编码」或 code，必需）+ 尺码列（列名含「尺码」或 size，可选）
+        尺码留空 = 整款不导出库存；填了尺码 = 只排除这些尺码（如自有 43 码库存），
+        一格可写多个，如 "42,43"
+  作用：各品牌 pipeline「导出库存」步骤跳过这些商品，鲸芽端库存保持不动
+  没有该品牌的文件 = 不做排除，全部正常导出库存
+  ★ 注意两个文件别弄混：
+      <品牌>_exclude.xlsx       → 管「改价」（淘宝店铺价格）
+      <品牌>_stock_exclude.xlsx → 管「库存」（鲸芽库存导出）
+
 
 五、过渡期的自动回退（旧目录）
 ------------------------------
@@ -62,6 +74,7 @@
     鲸芽导出  ：E:\shared\GEI_SHARED\<品牌>\GEI*.xlsx
     店铺价格  ：E:\shared\GEI_SHARED\<品牌>\store_prices\*.xlsx
     黑名单    ：E:\shared\GEI_SHARED\<品牌>\exclude.xlsx
+    库存排除  ：E:\shared\GEI_SHARED\<品牌>\stock_exclude.xlsx
   ★ 店铺价格：只要新目录里有该品牌「任意一个」店铺文件，就只读新目录，
     不再读旧目录 → 同一品牌的几个店铺要一起放进新目录，别只放一个。
   ★ 全部迁移完后，建议删掉旧位置的这些文件，避免忘记导出时误用旧数据。
@@ -70,7 +83,6 @@
 
 六、没有改动、仍在各品牌目录的文件
 ----------------------------------
-  - stock_exclude.xlsx（鲸芽库存导出排除名单）：仍在 E:\shared\GEI_SHARED\<品牌>\
   - Barbour 手动库存/价格：shared\barbour\barbour_manual_stock.xlsx / barbour_manual_price.xlsx
 
 
@@ -88,3 +100,4 @@
   路径常量：cfg\paths.py → JINGYA_EXPORT_DIR / STORE_PRICES_DIR / PRICE_EXCLUDE_DIR
   查找逻辑：channels\jingya\ingest\jingya_export_file.py  → find_jingya_export_file(brand)
             channels\jingya\pricing\store_price_files.py  → list_store_price_files(brand) / price_exclude_file(brand)
+            cfg\paths.py                                  → stock_exclude_path(brand)

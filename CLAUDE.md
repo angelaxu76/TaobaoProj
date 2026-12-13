@@ -204,4 +204,4 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 - 新增业务脚本优先放 `channels/jingya/` 对应子目录或 `ops/`，不放 `helper/`
 - 鲸芽导出 Excel 统一放 `JINGYA_EXPORT_DIR`（本机 `E:\shared\GEI_SHARED\jingya_export`），文件名 `<品牌>_jingya_export*.xlsx`；查找统一用 `channels/jingya/ingest/jingya_export_file.py` 的 `find_jingya_export_file(brand)`（找不到时回退旧的按品牌子目录 GEI*.xlsx）
 - 淘宝店铺导出价格 Excel 统一放 `STORE_PRICES_DIR`（本机 `E:\shared\GEI_SHARED\store_prices`），文件名 `<店铺>_<品牌>.xlsx`；查找统一用 `channels/jingya/pricing/store_price_files.py` 的 `list_store_price_files(brand)`（该品牌在统一目录一个文件都没有时才回退旧的 `<品牌>/store_prices/`）
-- 店铺改价黑名单统一放 `PRICE_EXCLUDE_DIR`（本机 `E:\shared\GEI_SHARED\exclude`），文件名 `<品牌>_exclude.xlsx`，用 `price_exclude_file(brand)` 取；三类文件的运营说明见 `ops/运营输入文件放置说明.txt`
+- 店铺改价黑名单统一放 `PRICE_EXCLUDE_DIR`（本机 `E:\shared\GEI_SHARED\exclude`），文件名 `<品牌>_exclude.xlsx`，用 `price_exclude_file(brand)` 取；鲸芽库存排除名单同目录 `<品牌>_stock_exclude.xlsx`，用 `stock_exclude_path(brand)` 取；三类文件的运营说明见 `ops/运营输入文件放置说明.txt`
