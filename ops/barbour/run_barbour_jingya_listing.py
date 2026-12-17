@@ -3,9 +3,9 @@
 Barbour prepare_jingya_listing 独立执行入口
 
 用法：
-  python ops/run_barbour_jingya_listing.py                 # 单机全跑（按 session_config 原值）
-  python ops/run_barbour_jingya_listing.py --node main     # 多机：主机
-  python ops/run_barbour_jingya_listing.py --node worker   # 多机：副机
+  python -m ops.barbour.run_barbour_jingya_listing                 # 单机全跑（按 session_config 原值）
+  python -m ops.barbour.run_barbour_jingya_listing --node main     # 多机：主机
+  python -m ops.barbour.run_barbour_jingya_listing --node worker   # 多机：副机
   也可直接运行 run_barbour_jingya_listing_main.py / _worker.py（已预设节点）。
 
   节点档案（各节点抓哪些供货商、跑哪些阶段）在

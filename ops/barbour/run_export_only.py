@@ -25,8 +25,8 @@ STOCK_EXPORT_DIR / PRICE_EXPORT_DIR / STORE_PRICE_INPUT_DIR /
 STORE_PRICE_OUTPUT_DIR / MANUAL_STOCK_XLSX / MANUAL_PRICE_XLSX。
 
 用法（在项目根目录执行）：
-  python -m brands.barbour.pipeline.run_export_only            # C + D
-  python -m brands.barbour.pipeline.run_export_only --skip-c   # 只跑 D
+  python -m ops.barbour.run_export_only            # C + D
+  python -m ops.barbour.run_export_only --skip-c   # 只跑 D
 """
 import sys
 import time

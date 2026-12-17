@@ -2,7 +2,7 @@
 """
 各品牌 prepare_jingya_listing 顺序执行 — 共享引擎
 
-被 run_all_jingya_listing.py（鞋类品牌）和 run_barbour_jingya_listing.py
+被 run_all_jingya_listing.py（鞋类品牌）和 barbour/run_barbour_jingya_listing.py
 （Barbour 单独跑，因为耗时远超鞋类品牌，通常分配到独立虚拟机）共用。
 
 每个品牌在独立子进程中运行，进程退出后 Chrome 内存完全释放，避免长时间

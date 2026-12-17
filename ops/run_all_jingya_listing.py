@@ -6,7 +6,7 @@
   python ops/run_all_jingya_listing.py
 
 Barbour 耗时远超鞋类品牌，已分离到独立虚拟机运行，见
-ops/run_barbour_jingya_listing.py。
+ops/barbour/run_barbour_jingya_listing.py。
 
 配置：
   修改下方 CONFIG 区域来启用/禁用品牌、调整超时时间、设置重试次数。

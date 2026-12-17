@@ -28,9 +28,9 @@ from config import JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path
 #  多机运行（多台虚拟机共用共享盘上的 publication 目录）：
 #    不用再手改下面这些值——在文件末尾的 NODE_PROFILES 里给每台机器配一个
 #    节点档案，然后各机器运行对应的入口脚本即可：
-#      主机：python ops/run_barbour_jingya_listing_main.py
-#      副机：python ops/run_barbour_jingya_listing_worker.py
-#    （等价于 python ops/run_barbour_jingya_listing.py --node main / worker）
+#      主机：python -m ops.barbour.run_barbour_jingya_listing_main
+#      副机：python -m ops.barbour.run_barbour_jingya_listing_worker
+#    （等价于 python -m ops.barbour.run_barbour_jingya_listing --node main / worker）
 #    节点档案会覆盖这里的 RUN_* 开关和 A_SUPPLIERS；不指定节点（直接运行
 #    run_barbour_jingya_listing.py 或 prepare_jingya_listing.py）时按下面写的值单机全跑。
 #    规则：
@@ -252,7 +252,7 @@ WAIT_MIN_TXT: dict[str, int] = {
     # "barbour":           300,
     # "outdoorandcountry": 300,
 }
-# 无完成标记时的兜底稳定时间。须大于 ops/run_barbour_jingya_listing.py 的
+# 无完成标记时的兜底稳定时间。须大于 ops/barbour/run_barbour_jingya_listing.py 的
 # SILENCE_TIMEOUT_SEC（20 分钟）：抓取卡死时文件也"无变化"，看门狗要 20 分钟后才 kill，
 # 太短会把抓了一半的 TXT 当成就绪导入（B 阶段 clear_first 会清掉缺失部分的库存）。
 # 正常完成的供货商都有 _DONE.json，不受这个值影响，立即就绪。
@@ -268,7 +268,7 @@ WAIT_MAX_AGE_HOURS   = 20
 #                 A_SUPPLIERS 表里的值；不在列表里的供货商本机不抓）。
 #  其余键覆盖同名 RUN_* 开关，没写的沿用上方的值。
 #  所有档案的 a_suppliers 合起来应覆盖 A_SUPPLIERS 全部供货商，且不要重复。
-#  增加第三台机器：加一个档案，再复制一份 ops/run_barbour_jingya_listing_worker.py
+#  增加第三台机器：加一个档案，再复制一份 ops/barbour/run_barbour_jingya_listing_worker.py
 #  把 NODE 改成新名字即可。
 # ══════════════════════════════════════════════════════════════════
 NODE_PROFILES: dict[str, dict] = {
