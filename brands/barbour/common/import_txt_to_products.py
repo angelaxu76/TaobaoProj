@@ -23,6 +23,7 @@ import unicodedata
 import sys
 
 from config import PGSQL_CONFIG, BARBOUR
+from brands.barbour.core.text_utils import normalize_barbour_code
 
 # —— 可选：标题生成（存在则用，不存在忽略）——
 try:
@@ -219,6 +220,7 @@ def parse_txt_file(filepath: Path) -> List[Dict]:
         info["product_code"] = code
     else:
         info["product_code"] = guess_product_code_from_filename(filepath)
+    info["product_code"] = normalize_barbour_code(info["product_code"])
 
     # Product Name
     name = _extract_field(text, r'(?i)Product\s+Name')

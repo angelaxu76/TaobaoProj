@@ -32,6 +32,7 @@ import pandas as pd
 
 # === 复用你项目里的配置 & 工具 ===
 from config import PGSQL_CONFIG, BARBOUR
+from brands.barbour.core.text_utils import normalize_barbour_code
 # 直接复用你现有的解析/清洗方法，避免两份逻辑漂移
 from brands.barbour.common.import_txt_to_products import (
     _extract_field, _extract_multiline_field,
@@ -159,7 +160,7 @@ def import_from_txt(supplier: str = "all") -> None:
                 }
                 base = enrich_record_optional(base)
 
-                code = (info.get("product_code") or "").strip().upper()
+                code = normalize_barbour_code((info.get("product_code") or "").strip().upper())
                 has_valid_code = bool(RE_CODE.match(code))
                 if has_valid_code:
                     for sz in sizes:
@@ -309,7 +310,7 @@ def import_codes_from_excel(in_path: str) -> None:
             """
 
             for _, row in df.iterrows():
-                code = pick(row, "product_code").upper()
+                code = normalize_barbour_code(pick(row, "product_code").upper())
                 site = pick(row, "site_name")
                 url  = pick(row, "source_url")
 
@@ -374,7 +375,7 @@ def find_code_by_site_url(conn_or_cursor, site_name: str, source_url: str) -> Op
             LIMIT 1;
         """, (site_name, source_url))
         row = cur.fetchone()
-        return row[0] if row else None
+        return normalize_barbour_code(row[0]) if row else None
     finally:
         if owns:
             try: cur.close()

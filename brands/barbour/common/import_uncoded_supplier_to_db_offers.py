@@ -24,6 +24,7 @@ from sqlalchemy.engine import Connection
 # 你的项目配置
 from config import BRAND_CONFIG
 from brands.barbour.core.site_utils import canonical_site, assert_site_or_raise
+from brands.barbour.core.text_utils import normalize_barbour_code
 
 # 复用你已有的 TXT 解析逻辑（不改动原文件）
 from brands.barbour.common.import_supplier_to_db_offers import parse_txt  # 保持不变（外部已有）  :contentReference[oaicite:1]{index=1}
@@ -257,6 +258,8 @@ def insert_only_when_coded(
             conn, style_name, color,
             rf_threshold=rf_threshold, rf_margin=rf_margin, topk=topk, debug=debug, supplier=site
         )
+
+    product_code = normalize_barbour_code(product_code)
 
     if not product_code:
         if debug:

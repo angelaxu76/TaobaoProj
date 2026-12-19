@@ -9,11 +9,13 @@ import time
 import re
 import json
 
-# ✅ 页面配置：上衣类（男 + 女）
+# ✅ 页面配置：上衣类（男 + 女）、International 全系列、帽子、包袋
 TARGET_URLS = [
     ("men", "https://www.outdoorandcountry.co.uk/shop-by-brand/barbour/barbour-menswear/all-barbour-mens-clothing-footwear.sub?s=i&pt=Coats+%26+Jackets%2cGilets+%26+Waistcoats%2cKnitwear"),
     ("women", "https://www.outdoorandcountry.co.uk/shop-by-brand/barbour/barbour-womenswear/womens-barbour-clothing-footwear-accessories.sub?s=i&pt=Coats+%26+Jackets%2cGilets+%26+Waistcoats%2cKnitwear"),
-    ("international", "https://www.outdoorandcountry.co.uk/shop-by-brand/barbour-international/all-barbour-international.sub")
+    ("international", "https://www.outdoorandcountry.co.uk/shop-by-brand/barbour-international/all-barbour-international.sub"),
+    ("caps", "https://www.outdoorandcountry.co.uk/accessories/hats/caps/full-range-caps.sub?s=i&b=Barbour%2cBarbour+International"),
+    ("bags", "https://www.outdoorandcountry.co.uk/accessories/bags.cat?s=i&b=Barbour%2cBarbour+International"),
 ]
 
 BASE_DOMAIN = "https://www.outdoorandcountry.co.uk"
@@ -276,6 +278,9 @@ def collect_links_from_html(html):
     soup = BeautifulSoup(html, "html.parser")
     links = set()
     for a in soup.select("a.image"):
+        # 页面底部的推荐商品不属于当前分类，且会混入其他品牌
+        if a.find_parent(id="recommendations"):
+            continue
         href = a.get("href", "").strip()
         if href:
             full_url = href if href.startswith("http") else BASE_DOMAIN + href
