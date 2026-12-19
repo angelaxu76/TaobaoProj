@@ -31,10 +31,26 @@ BRAND_DISCOUNT_LADDER: Dict[str, List[Tuple[float, float]]] = {
         (0.19, 0.17),  # 官网 >=20% off → 按 17% off 卖（0.83o）
         # < 20% off → 直接用官网折扣价
     ],
+    # ECCO（策略 ladder_wrap_discount_priority）
+    # 无折扣 → 原价 × BRAND_DISCOUNT["ecco"]（0.85）；<= 25% off → 直接用官网折扣价
+    "ecco": [
+        (0.49, 0.37),  # 官网 >=50% off → 按 37% off 卖（0.63o）
+        (0.39, 0.30),  # 官网 >=40% off → 按 30% off 卖（0.70o）
+        (0.25, 0.25),  # 官网 25%~40% off → 按 25% off 卖（0.75o）；从 25% 起封顶，避免 28% off 比 30% off 卖得更便宜
+    ],
+    # GEOX（策略 ladder_wrap_discount_priority），阶梯与 ECCO 相同，单独列出方便各自调整
+    # 无折扣 → 原价（BRAND_DISCOUNT["geox"]=1.00）；<= 25% off → 直接用官网折扣价
+    "geox": [
+        (0.49, 0.37),  # 官网 >=50% off → 按 37% off 卖（0.63o）
+        (0.39, 0.30),  # 官网 >=40% off → 按 30% off 卖（0.70o）
+        (0.25, 0.25),  # 官网 25%~40% off → 按 25% off 卖（0.75o）
+    ],
 }
 # 注意：低于 min_apply 的折扣不会查阶梯，所以要 <= 阶梯最低阈值
 BRAND_MIN_APPLY_DISCOUNT: Dict[str, float] = {
     "clarks": 0.19,
+    "ecco": 0.25,
+    "geox": 0.25,
 }
 BRAND_MAX_REASONABLE_DISCOUNT: Dict[str, float] = {}
 

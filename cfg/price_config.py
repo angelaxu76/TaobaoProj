@@ -34,8 +34,18 @@ BRAND_STRATEGY = {
     #   全面打折期（阶梯叠加）  ：ladder_depth_ratio，阶梯见下方 BRAND_DEPTH_RATIO_LADDER["camper"]
     # "camper": "discount_or_original_ratio",   # ← 当前：内部折扣期
     "camper": "ladder_depth_ratio",         # ← 全面打折期，改回时取消注释并注释上一行
-    "ecco":   "discount_priority",
-    "geox":   "discount_priority",
+    # ECCO 两套方案，切换时只保留一行：
+    #   原策略  ：有折扣直接用官网折扣价，无折扣 = 原价×0.85
+    #   阶梯折扣：无折扣和 <=25% off 同原策略；30% off→按25%，40% off→按30%，50% off→按37%
+    #             阶梯见 discount_ladder_config_v2.BRAND_DISCOUNT_LADDER["ecco"]
+    # "ecco":   "discount_priority",              # ← 原策略，改回时取消注释并注释下一行
+    "ecco":   "ladder_wrap_discount_priority",  # ← 当前：阶梯折扣
+    # GEOX 两套方案，切换时只保留一行：
+    #   原策略  ：有折扣直接用官网折扣价，无折扣 = 原价
+    #   阶梯折扣：无折扣和 <=25% off 同原策略；30% off→按25%，40% off→按30%，50% off→按37%
+    #             阶梯见 discount_ladder_config_v2.BRAND_DISCOUNT_LADDER["geox"]
+    # "geox":   "discount_priority",              # ← 原策略，改回时取消注释并注释下一行
+    "geox":   "ladder_wrap_discount_priority",  # ← 当前：阶梯折扣
     # "clarks": "ladder_wrap_discount_priority",  # 阶梯见 discount_ladder_config_v2.BRAND_DISCOUNT_LADDER["clarks"]
 
     "clarks": "discount_priority",  
