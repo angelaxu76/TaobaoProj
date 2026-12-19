@@ -44,8 +44,8 @@ BRAND_STRATEGY = {
     #   原策略  ：有折扣直接用官网折扣价，无折扣 = 原价
     #   阶梯折扣：无折扣和 <=25% off 同原策略；30% off→按25%，40% off→按30%，50% off→按37%
     #             阶梯见 discount_ladder_config_v2.BRAND_DISCOUNT_LADDER["geox"]
-    # "geox":   "discount_priority",              # ← 原策略，改回时取消注释并注释下一行
-    "geox":   "ladder_wrap_discount_priority",  # ← 当前：阶梯折扣
+    "geox":   "discount_priority",              # ← 原策略，改回时取消注释并注释下一行
+    # "geox":   "ladder_wrap_discount_priority",  # ← 当前：阶梯折扣
     # "clarks": "ladder_wrap_discount_priority",  # 阶梯见 discount_ladder_config_v2.BRAND_DISCOUNT_LADDER["clarks"]
 
     "clarks": "discount_priority",  
