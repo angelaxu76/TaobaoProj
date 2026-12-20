@@ -16,6 +16,12 @@ def image_dir(brand: str, override: Path | None = None) -> Path:
     return Path(override or BRAND_CONFIG[brand.lower()]["IMAGE_PROCESS"])
 
 
+def image_dir_3x4(brand: str) -> Path:
+    """3:4 图片目录：默认在 IMAGE_PROCESS 旁边的 image_3x4；品牌配置里可用 IMAGE_3X4 单独指定。"""
+    cfg = BRAND_CONFIG[brand.lower()]
+    return Path(cfg.get("IMAGE_3X4", Path(cfg["IMAGE_PROCESS"]).parent / "image_3x4"))
+
+
 def scan_images(folder: Path) -> dict[str, list[Path]]:
     """商品编码（大写）→ 按序号排好的图片列表。"""
     found: dict[str, list[tuple[int, Path]]] = defaultdict(list)

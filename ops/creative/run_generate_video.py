@@ -10,11 +10,16 @@
 运行：python -m ops.creative.run_generate_video
 品牌图片流水线（brands/*/pipeline/image_pipeline_runner.py）最后一步会调用 generate_videos_for_codes_file()，
 只做本批 publication_codes.txt 里的商品，参数用下面这一份。
+随后再调用 generate_3x4_for_codes_file()，额外出一套 3:4：
+        图片 D:\\TB\\Products\\{品牌}\\publication\\image_3x4\\（裁掉空边，文件名同 image_process）
+        视频 {商品编码}_video_3x4.mp4 + 视频清单_{品牌}_3x4_日期.xlsx（与 1:1 视频同目录）
 """
 from pathlib import Path
 
 from creative.copywriting.copy_excel import read_copy_excel
+from creative.video.images import image_dir, image_dir_3x4
 from creative.video.service import make_videos, style_with
+from helper.image.crop_to_3x4 import batch_crop_to_3x4
 from ops.creative.run_generate_copy_excel import read_codes
 
 # ==== 参数 ====
@@ -32,6 +37,7 @@ LIMIT: int | None = None               # 每个品牌最多做几个，试跑填
 WORKERS = 8                            # 同时渲染几个（本机 32 核；每个约占 1~2 核）
 OVERWRITE = False                      # True = 已有视频也重做（改了文案/时长后用）
 STORES: list[str] | None = None        # 清单里列哪些店的淘宝商品ID；None = 全部启用的店铺
+ZOOM_3X4 = 0.04                        # 3:4 视频推近幅度：图片已裁到只剩 2.5% 边，再大会切到鞋头/鞋跟
 # ==============
 
 
@@ -52,6 +58,24 @@ def generate_videos_for_codes_file(brand: str, code_file) -> list[Path]:
         style=style_with(duration=DURATION, music=MUSIC, aspect=ASPECT),
         copy_mode=COPY_MODE,
         workers=WORKERS, overwrite=OVERWRITE, stores=STORES,
+    )
+
+
+def generate_3x4_for_codes_file(brand: str, code_file) -> list[Path]:
+    """给品牌图片流水线用：IMAGE_PROCESS → 3:4 图片（裁掉空边）→ 3:4 视频。需在图片改名之后调用。"""
+    folder = image_dir_3x4(brand)
+    if not batch_crop_to_3x4(image_dir(brand), folder):
+        return []
+    if not Path(code_file).is_file():
+        print(f"⚠️ [{brand}] 编码文件不存在，跳过 3:4 视频：{code_file}")
+        return []
+    return make_videos(
+        [brand],
+        codes=read_code_file(code_file),
+        style=style_with(duration=DURATION, music=MUSIC, aspect="3:4", zoom=ZOOM_3X4),
+        copy_mode=COPY_MODE,
+        workers=WORKERS, overwrite=OVERWRITE, stores=STORES,
+        image_dirs={brand.lower(): folder}, name_suffix="_3x4",
     )
 
 

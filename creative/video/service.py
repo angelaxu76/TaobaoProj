@@ -66,11 +66,13 @@ def brand_aspect(brand: str) -> str:
 def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str] | None = None,
                 style: VideoStyle | None = None, copy_mode: str = "safe", use_ai: bool = True,
                 reuse: dict | None = None, limit: int | None = None, workers: int = 4, overwrite: bool = False,
-                image_dirs: dict[str, Path] | None = None, stores: list[str] | None = None) -> list[Path]:
+                image_dirs: dict[str, Path] | None = None, stores: list[str] | None = None,
+                name_suffix: str = "") -> list[Path]:
     """
     视频和清单都放各品牌自己的目录（见 video_dir）。
     codes: 只做这些商品编码/渠道产品ID；None = 图片目录里的全部商品。
     reuse: 审核过的文案（copy_excel.read_copy_excel），有则直接用作字幕。
+    name_suffix: 加在视频和清单文件名后（如 "_3x4"），同一商品出多种画幅时互不覆盖。
     返回各品牌视频清单 Excel 路径。
     """
     style = style or VideoStyle()
@@ -106,7 +108,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
             if limit is not None and n_brand >= limit:
                 break
             n_brand += 1
-            out = video_dir(brand, out_root) / f"{p.product_code}_video.mp4"
+            out = video_dir(brand, out_root) / f"{p.product_code}_video{name_suffix}.mp4"
             texts = [r.get(f, "") for f in CAPTION_FIELDS]
             track, start = music.pick(p.product_code)
             p_style = replace(b_style, music=track, music_start=start)
@@ -142,7 +144,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
     paths = []
     stamp = f"{datetime.now():%Y%m%d_%H%M}"
     for brand, df in pd.DataFrame(rows).groupby("品牌", sort=False):   # 每个品牌一份清单，放在该品牌视频目录
-        path = video_dir(brand, out_root) / f"视频清单_{brand}_{stamp}.xlsx"
+        path = video_dir(brand, out_root) / f"视频清单_{brand}{name_suffix}_{stamp}.xlsx"
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_excel(path, index=False)
         paths.append(path)
