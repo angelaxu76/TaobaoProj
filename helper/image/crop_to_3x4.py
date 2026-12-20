@@ -8,7 +8,7 @@
 
 调用方式：
     from helper.image.crop_to_3x4 import batch_crop_to_3x4
-    batch_crop_to_3x4(src_dir, dst_dir)      # 文件名不变，扩展名统一 .jpg
+    batch_crop_to_3x4(src_dir, dst_dir)      # 文件名加 _3x4 后缀，扩展名统一 .jpg
 """
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 
+NAME_SUFFIX = "_3x4"         # 输出文件名后缀，图片空间里搜索时和 1:1 图区分
 OUT_SIZE = (1200, 1600)      # 输出 宽 x 高
 MARGIN = 0.025               # 商品到画面边缘的最小留白（占画面宽/高的比例）
 FEATHER = 0.01               # 外框外与补边底色的过渡带宽度（占画面宽）
@@ -137,16 +138,19 @@ def _convert_one(args: tuple[Path, Path]) -> str | None:
 
 
 def batch_crop_to_3x4(input_dir, output_dir, max_workers: int = 8) -> int:
-    """整个目录转 3:4，同名覆盖；返回成功张数。"""
+    """整个目录转 3:4，输出 {原名}_3x4.jpg（已存在则覆盖）；返回成功张数。"""
     src, dst = Path(input_dir), Path(output_dir)
     if not src.is_dir():
         print(f"⚠️ 图片目录不存在，跳过 3:4：{src}")
         return 0
     dst.mkdir(parents=True, exist_ok=True)
-    jobs = [(f, dst / f"{f.stem}.jpg") for f in sorted(src.iterdir()) if f.suffix.lower() in IMAGE_EXTS]
+    jobs = [(f, dst / f"{f.stem}{NAME_SUFFIX}.jpg") for f in sorted(src.iterdir()) if f.suffix.lower() in IMAGE_EXTS]
     if not jobs:
         print(f"⚠️ 没有图片可转 3:4：{src}")
         return 0
+    if dst.resolve() != src.resolve():                      # 清掉旧版本生成的、不带后缀的同一张图
+        for f, _ in jobs:
+            (dst / f"{f.stem}.jpg").unlink(missing_ok=True)
     with ProcessPoolExecutor(max_workers=max_workers) as pool:
         errors = [e for e in pool.map(_convert_one, jobs, chunksize=4) if e]
     for e in errors:

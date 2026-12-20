@@ -9,7 +9,7 @@ from helper.image.merge_product_images import batch_merge_images
 from helper.html.html_to_png_multithread import convert_html_to_images
 from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
-from ops.creative.run_generate_video import generate_3x4_for_codes_file, generate_videos_for_codes_file
+from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 
 
 def main():
@@ -60,6 +60,9 @@ def main():
     # export_channel_price_excel_from_txt("camper",code_file_path)
     # code_missing_path = r"D:\TB\Products\camper\repulibcation\publication_codes_missing.txt"
     # export_channel_price_excel_from_channel_ids("camper",code_missing_path)
+
+    print("导出上传用的 1:1 图片（文件名带 _1x1）→ publication\\image_1x1")
+    export_1x1_images("camper")
 
     print("生成主图视频（1:1，字幕用商品文案）→ D:\\TB\\Products\\camper\\document\\video")
     generate_videos_for_codes_file("camper", code_file_path)

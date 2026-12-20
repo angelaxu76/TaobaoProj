@@ -65,16 +65,22 @@ def brand_aspect(brand: str) -> str:
     return BRAND_CONFIG[brand].get("VIDEO_ASPECT", "1:1")
 
 
+def aspect_tag(aspect: str) -> str:
+    """"3:4" → "_3x4"，用作文件名后缀。"""
+    return "_" + aspect.replace(":", "x")
+
+
 def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str] | None = None,
                 style: VideoStyle | None = None, copy_mode: str = "safe", use_ai: bool = True,
                 reuse: dict | None = None, limit: int | None = None, workers: int = 4, overwrite: bool = False,
                 image_dirs: dict[str, Path] | None = None, stores: list[str] | None = None,
-                name_suffix: str = "") -> list[Path]:
+                dir_suffix: str = "", tag_aspect: bool = False) -> list[Path]:
     """
     视频和清单都放各品牌自己的目录（见 video_dir）。
     codes: 只做这些商品编码/渠道产品ID；None = 图片目录里的全部商品。
     reuse: 审核过的文案（copy_excel.read_copy_excel），有则直接用作字幕。
-    name_suffix: 加在输出文件夹、视频和清单文件名后（如 "_3x4"），不同画幅分开放。
+    dir_suffix: 加在输出文件夹名后（如 "_3x4" → document\\video_3x4），不同画幅分开放。
+    tag_aspect: 视频和清单文件名带画幅后缀（_1x1 / _3x4 / _16x9）；已有的旧名 1:1 视频直接改名，不重新渲染。
     返回各品牌视频清单 Excel 路径。
     """
     style = style or VideoStyle()
@@ -90,6 +96,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
             continue
         b_style = replace(style, aspect=style.aspect or brand_aspect(brand))   # 显式指定的画幅优先
         print(f"🎞️ [{brand}] 画幅 {b_style.aspect}（{b_style.frame_size[0]}x{b_style.frame_size[1]}）")
+        tag = aspect_tag(b_style.aspect) if tag_aspect else ""
         imgs = scan_images(folder)
         wanted = sorted(imgs) if codes is None else [str(c).strip().upper() for c in codes]
         if codes is None and limit is not None:
@@ -110,7 +117,10 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
             if limit is not None and n_brand >= limit:
                 break
             n_brand += 1
-            out = video_dir(brand, out_root, name_suffix) / f"{p.product_code}_video{name_suffix}.mp4"
+            out = video_dir(brand, out_root, dir_suffix) / f"{p.product_code}_video{tag}.mp4"
+            old = out.with_name(f"{p.product_code}_video.mp4")
+            if tag == "_1x1" and old.exists() and not out.exists():
+                old.rename(out)
             texts = [r.get(f, "") for f in CAPTION_FIELDS]
             track, start = music.pick(p.product_code)
             p_style = replace(b_style, music=track, music_start=start)
@@ -146,7 +156,8 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
     paths = []
     stamp = f"{datetime.now():%Y%m%d_%H%M}"
     for brand, df in pd.DataFrame(rows).groupby("品牌", sort=False):   # 每个品牌一份清单，放在该品牌视频目录
-        path = video_dir(brand, out_root, name_suffix) / f"视频清单_{brand}{name_suffix}_{stamp}.xlsx"
+        tag = aspect_tag(df["画幅"].iloc[0]) if tag_aspect else ""
+        path = video_dir(brand, out_root, dir_suffix) / f"视频清单_{brand}{tag}_{stamp}.xlsx"
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_excel(path, index=False)
         paths.append(path)

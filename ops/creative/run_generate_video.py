@@ -3,21 +3,25 @@
 
 画面：每张图缓慢推近/拉远，交叉淡化；字幕依次为 短标题 → 卖点1 → 卖点2 → 推荐理由（同文案脚本）。
 输出：各品牌自己的目录 D:\\TB\\Products\\{品牌}\\document\\video\\
-        {商品编码}_video.mp4
-        视频清单_{品牌}_日期.xlsx（含渠道产品ID、各店淘宝商品ID，方便上传对应）
+        {商品编码}_video_1x1.mp4（后缀 = 画幅）
+        视频清单_{品牌}_1x1_日期.xlsx（含渠道产品ID、各店淘宝商品ID，方便上传对应）
       document 目录不在流水线清理范围内（只清 publication / repulibcation），视频不会被删。
       想换位置：在 cfg/brands/{品牌}.py 里加 "VIDEO_DIR": 路径。
 运行：python -m ops.creative.run_generate_video
 品牌图片流水线（brands/*/pipeline/image_pipeline_runner.py）最后一步会调用 generate_videos_for_codes_file()，
 只做本批 publication_codes.txt 里的商品，参数用下面这一份。
+图片改名后还会调用 export_1x1_images()，把 image_process 复制一份到
+        D:\\TB\\Products\\{品牌}\\publication\\image_1x1\\（{商品编码}__1_1x1.jpg，上传图片空间用；
+        image_process 本身不改名，详情页/首页 HTML 按 {商品编码}__N 选图）
 随后再调用 generate_3x4_for_codes_file()，额外出一套 3:4：
-        图片 D:\\TB\\Products\\{品牌}\\publication\\image_3x4\\（裁掉空边，文件名同 image_process）
+        图片 D:\\TB\\Products\\{品牌}\\publication\\image_3x4\\（裁掉空边，{商品编码}__1_3x4.jpg）
         视频 D:\\TB\\Products\\{品牌}\\document\\video_3x4\\（{商品编码}_video_3x4.mp4 + 视频清单_{品牌}_3x4_日期.xlsx）
 """
+import shutil
 from pathlib import Path
 
 from creative.copywriting.copy_excel import read_copy_excel
-from creative.video.images import image_dir, image_dir_3x4
+from creative.video.images import IMAGE_EXTS, image_dir, image_dir_1x1, image_dir_3x4
 from creative.video.service import make_videos, style_with
 from helper.image.crop_to_3x4 import batch_crop_to_3x4
 from ops.creative.run_generate_copy_excel import read_codes
@@ -47,6 +51,20 @@ def read_code_file(path) -> list[str]:
     return [s.strip() for s in lines if s.strip() and not s.strip().startswith("#")]
 
 
+def export_1x1_images(brand: str) -> int:
+    """给品牌图片流水线用：IMAGE_PROCESS → image_1x1，文件名加 _1x1 后缀，上传用。需在图片改名之后调用。"""
+    src, dst = image_dir(brand), image_dir_1x1(brand)
+    files = [f for f in sorted(src.iterdir()) if f.suffix.lower() in IMAGE_EXTS] if src.is_dir() else []
+    if not files:
+        print(f"⚠️ [{brand}] 没有 1:1 图片可导出：{src}")
+        return 0
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in files:
+        shutil.copy2(f, dst / f"{f.stem}_1x1{f.suffix}")
+    print(f"✅ 1:1 图片 {len(files)} 张 → {dst}")
+    return len(files)
+
+
 def generate_videos_for_codes_file(brand: str, code_file) -> list[Path]:
     """给品牌图片流水线用：为 code_file 里的商品生成主图视频（参数同本文件顶部，已存在的视频跳过）。"""
     if not Path(code_file).is_file():
@@ -57,7 +75,7 @@ def generate_videos_for_codes_file(brand: str, code_file) -> list[Path]:
         codes=read_code_file(code_file),
         style=style_with(duration=DURATION, music=MUSIC, aspect=ASPECT),
         copy_mode=COPY_MODE,
-        workers=WORKERS, overwrite=OVERWRITE, stores=STORES,
+        workers=WORKERS, overwrite=OVERWRITE, stores=STORES, tag_aspect=True,
     )
 
 
@@ -75,7 +93,7 @@ def generate_3x4_for_codes_file(brand: str, code_file) -> list[Path]:
         style=style_with(duration=DURATION, music=MUSIC, aspect="3:4", zoom=ZOOM_3X4),
         copy_mode=COPY_MODE,
         workers=WORKERS, overwrite=OVERWRITE, stores=STORES,
-        image_dirs={brand.lower(): folder}, name_suffix="_3x4",
+        image_dirs={brand.lower(): folder}, dir_suffix="_3x4", tag_aspect=True,
     )
 
 
@@ -86,5 +104,5 @@ if __name__ == "__main__":
         style=style_with(duration=DURATION, music=MUSIC, aspect=ASPECT),
         copy_mode=COPY_MODE,
         reuse=read_copy_excel(REUSE_EXCEL) if REUSE_EXCEL else None,
-        limit=LIMIT, workers=WORKERS, overwrite=OVERWRITE, stores=STORES,
+        limit=LIMIT, workers=WORKERS, overwrite=OVERWRITE, stores=STORES, tag_aspect=True,
     )

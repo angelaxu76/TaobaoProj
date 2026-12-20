@@ -9,11 +9,17 @@ from pathlib import Path
 from config import BRAND_CONFIG
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
-_NAME_RE = re.compile(r"^(?P<code>.+?)(?:__|_|-)(?P<idx>\d{1,2})$")
+_NAME_RE = re.compile(r"^(?P<code>.+?)(?:__|_|-)(?P<idx>\d{1,2})(?:_(?:1x1|3x4|16x9))?$")   # 末尾可带画幅后缀
 
 
 def image_dir(brand: str, override: Path | None = None) -> Path:
     return Path(override or BRAND_CONFIG[brand.lower()]["IMAGE_PROCESS"])
+
+
+def image_dir_1x1(brand: str) -> Path:
+    """上传用的 1:1 图片目录（文件名带 _1x1）：默认 IMAGE_PROCESS 旁边的 image_1x1；可用 IMAGE_1X1 单独指定。"""
+    cfg = BRAND_CONFIG[brand.lower()]
+    return Path(cfg.get("IMAGE_1X1", Path(cfg["IMAGE_PROCESS"]).parent / "image_1x1"))
 
 
 def image_dir_3x4(brand: str) -> Path:
