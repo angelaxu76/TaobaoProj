@@ -64,7 +64,7 @@ def main():
     print("生成主图视频（1:1，字幕用商品文案）→ D:\\TB\\Products\\camper\\document\\video")
     generate_videos_for_codes_file("camper", code_file_path)
 
-    print("生成 3:4 图片（裁掉空边）→ publication\\image_3x4，以及 3:4 视频 → document\\video\\*_video_3x4.mp4")
+    print("生成 3:4 图片（裁掉空边）→ publication\\image_3x4，以及 3:4 视频 → document\\video_3x4")
     generate_3x4_for_codes_file("camper", code_file_path)
 
 

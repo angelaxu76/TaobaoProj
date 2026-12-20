@@ -49,13 +49,15 @@ class MusicPicker:
         return str(f), round(start, 1)
 
 
-def video_dir(brand: str, root: Path | None = None) -> Path:
+def video_dir(brand: str, root: Path | None = None, suffix: str = "") -> Path:
     """视频输出目录：默认 {品牌 BASE}\\document\\video（流水线清理只清 publication / repulibcation，不会删）。
-    品牌配置里可用 VIDEO_DIR 单独指定；root 不为空时改为 {root}\\{品牌}（测试用）。"""
+    品牌配置里可用 VIDEO_DIR 单独指定；root 不为空时改为 {root}\\{品牌}（测试用）。
+    suffix: 加在文件夹名后，如 "_3x4" → document\\video_3x4。"""
     if root is not None:
-        return Path(root) / brand
+        return Path(root) / f"{brand}{suffix}"
     cfg = BRAND_CONFIG[brand]
-    return Path(cfg.get("VIDEO_DIR", Path(cfg["BASE"]) / "document" / "video"))
+    folder = Path(cfg.get("VIDEO_DIR", Path(cfg["BASE"]) / "document" / "video"))
+    return folder.with_name(folder.name + suffix)
 
 
 def brand_aspect(brand: str) -> str:
@@ -72,7 +74,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
     视频和清单都放各品牌自己的目录（见 video_dir）。
     codes: 只做这些商品编码/渠道产品ID；None = 图片目录里的全部商品。
     reuse: 审核过的文案（copy_excel.read_copy_excel），有则直接用作字幕。
-    name_suffix: 加在视频和清单文件名后（如 "_3x4"），同一商品出多种画幅时互不覆盖。
+    name_suffix: 加在输出文件夹、视频和清单文件名后（如 "_3x4"），不同画幅分开放。
     返回各品牌视频清单 Excel 路径。
     """
     style = style or VideoStyle()
@@ -108,7 +110,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
             if limit is not None and n_brand >= limit:
                 break
             n_brand += 1
-            out = video_dir(brand, out_root) / f"{p.product_code}_video{name_suffix}.mp4"
+            out = video_dir(brand, out_root, name_suffix) / f"{p.product_code}_video{name_suffix}.mp4"
             texts = [r.get(f, "") for f in CAPTION_FIELDS]
             track, start = music.pick(p.product_code)
             p_style = replace(b_style, music=track, music_start=start)
@@ -144,7 +146,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
     paths = []
     stamp = f"{datetime.now():%Y%m%d_%H%M}"
     for brand, df in pd.DataFrame(rows).groupby("品牌", sort=False):   # 每个品牌一份清单，放在该品牌视频目录
-        path = video_dir(brand, out_root) / f"视频清单_{brand}{name_suffix}_{stamp}.xlsx"
+        path = video_dir(brand, out_root, name_suffix) / f"视频清单_{brand}{name_suffix}_{stamp}.xlsx"
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_excel(path, index=False)
         paths.append(path)

@@ -12,7 +12,7 @@
 只做本批 publication_codes.txt 里的商品，参数用下面这一份。
 随后再调用 generate_3x4_for_codes_file()，额外出一套 3:4：
         图片 D:\\TB\\Products\\{品牌}\\publication\\image_3x4\\（裁掉空边，文件名同 image_process）
-        视频 {商品编码}_video_3x4.mp4 + 视频清单_{品牌}_3x4_日期.xlsx（与 1:1 视频同目录）
+        视频 D:\\TB\\Products\\{品牌}\\document\\video_3x4\\（{商品编码}_video_3x4.mp4 + 视频清单_{品牌}_3x4_日期.xlsx）
 """
 from pathlib import Path
 
