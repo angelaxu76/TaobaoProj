@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from common.media.media_paths import media_dir
 from config import BRAND_CONFIG
 
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".webp"}
@@ -17,15 +18,15 @@ def image_dir(brand: str, override: Path | None = None) -> Path:
 
 
 def image_dir_1x1(brand: str) -> Path:
-    """上传用的 1:1 图片目录（文件名带 _1x1）：默认 IMAGE_PROCESS 旁边的 image_1x1；可用 IMAGE_1X1 单独指定。"""
+    r"""上传用的 1:1 图片目录（文件名带 _1x1）：默认共享盘 media\{品牌}\image_1x1；可用 IMAGE_1X1 单独指定。"""
     cfg = BRAND_CONFIG[brand.lower()]
-    return Path(cfg.get("IMAGE_1X1", Path(cfg["IMAGE_PROCESS"]).parent / "image_1x1"))
+    return Path(cfg.get("IMAGE_1X1", media_dir(brand, "image", "1x1")))
 
 
 def image_dir_3x4(brand: str) -> Path:
-    """3:4 图片目录：默认在 IMAGE_PROCESS 旁边的 image_3x4；品牌配置里可用 IMAGE_3X4 单独指定。"""
+    r"""3:4 图片目录：默认共享盘 media\{品牌}\image_3x4；品牌配置里可用 IMAGE_3X4 单独指定。"""
     cfg = BRAND_CONFIG[brand.lower()]
-    return Path(cfg.get("IMAGE_3X4", Path(cfg["IMAGE_PROCESS"]).parent / "image_3x4"))
+    return Path(cfg.get("IMAGE_3X4", media_dir(brand, "image", "3x4")))
 
 
 def scan_images(folder: Path) -> dict[str, list[Path]]:

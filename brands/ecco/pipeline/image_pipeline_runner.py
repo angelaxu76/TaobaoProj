@@ -44,13 +44,13 @@ def main():
     convert_html_to_images(ECCO["HTML_DIR_FIRST_PAGE"], ECCO["HTML_IMAGE_FIRST_PAGE"],"",6)
     trim_sides_batch(ECCO["HTML_IMAGE_FIRST_PAGE"],ECCO["HTML_CUTTER_FIRST_PAGE"])
 
-    print("导出上传用的 1:1 图片（文件名带 _1x1）→ publication\\image_1x1")
+    print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\ecco\\image_1x1")
     export_1x1_images("ecco")
 
-    print("生成主图视频（1:1，字幕用商品文案）→ D:\\TB\\Products\\ecco\\document\\video")
+    print("生成主图视频（1:1，字幕用商品文案）→ 共享盘 media\\ecco\\video_1x1")
     generate_videos_for_codes_file("ecco", code_file_path)
 
-    print("生成 3:4 图片（裁掉空边）→ publication\\image_3x4，以及 3:4 视频 → document\\video_3x4")
+    print("生成 3:4 图片（裁掉空边）→ 共享盘 media\\ecco\\image_3x4，以及 3:4 视频 → media\\ecco\\video_3x4")
     generate_3x4_for_codes_file("ecco", code_file_path)
 
 

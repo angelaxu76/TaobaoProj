@@ -61,13 +61,13 @@ def main():
     # print("导出发布商品的价格")
     # export_channel_price_excel_from_txt("clarks",code_file_path)
 
-    print("导出上传用的 1:1 图片（文件名带 _1x1）→ publication\\image_1x1")
+    print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\clarks\\image_1x1")
     export_1x1_images("clarks")
 
-    print("生成主图视频（1:1，字幕用商品文案）→ D:\\TB\\Products\\clarks\\document\\video")
+    print("生成主图视频（1:1，字幕用商品文案）→ 共享盘 media\\clarks\\video_1x1")
     generate_videos_for_codes_file("clarks", code_file_path)
 
-    print("生成 3:4 图片（裁掉空边）→ publication\\image_3x4，以及 3:4 视频 → document\\video_3x4")
+    print("生成 3:4 图片（裁掉空边）→ 共享盘 media\\clarks\\image_3x4，以及 3:4 视频 → media\\clarks\\video_3x4")
     generate_3x4_for_codes_file("clarks", code_file_path)
 
 

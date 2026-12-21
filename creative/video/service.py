@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from common.media.media_paths import manifest_dir, media_dir
 from config import BRAND_CONFIG
 
 from creative.copywriting.copy_excel import STORE_ID_PREFIX
@@ -49,15 +50,16 @@ class MusicPicker:
         return str(f), round(start, 1)
 
 
-def video_dir(brand: str, root: Path | None = None, suffix: str = "") -> Path:
-    """视频输出目录：默认 {品牌 BASE}\\document\\video（流水线清理只清 publication / repulibcation，不会删）。
-    品牌配置里可用 VIDEO_DIR 单独指定；root 不为空时改为 {root}\\{品牌}（测试用）。
-    suffix: 加在文件夹名后，如 "_3x4" → document\\video_3x4。"""
+def video_dir(brand: str, root: Path | None = None, suffix: str = "_1x1") -> Path:
+    r"""视频输出目录：默认共享盘 media\{品牌}\video_{画幅}（suffix = 画幅后缀，如 "_3x4" → video_3x4）。
+    品牌配置里可用 VIDEO_DIR 单独指定（实际目录 = VIDEO_DIR 名字 + suffix）；root 不为空时改为 {root}\{品牌}{suffix}（测试用）。"""
     if root is not None:
         return Path(root) / f"{brand}{suffix}"
     cfg = BRAND_CONFIG[brand]
-    folder = Path(cfg.get("VIDEO_DIR", Path(cfg["BASE"]) / "document" / "video"))
-    return folder.with_name(folder.name + suffix)
+    if "VIDEO_DIR" in cfg:
+        folder = Path(cfg["VIDEO_DIR"])
+        return folder.with_name(folder.name + suffix)
+    return media_dir(brand, "video", suffix)
 
 
 def brand_aspect(brand: str) -> str:
@@ -76,10 +78,10 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
                 image_dirs: dict[str, Path] | None = None, stores: list[str] | None = None,
                 dir_suffix: str = "", tag_aspect: bool = False) -> list[Path]:
     """
-    视频和清单都放各品牌自己的目录（见 video_dir）。
+    视频放 media\\{品牌}\\video_{画幅}（见 video_dir，按画幅自动分目录），清单放 media\\{品牌}\\manifest。
     codes: 只做这些商品编码/渠道产品ID；None = 图片目录里的全部商品。
     reuse: 审核过的文案（copy_excel.read_copy_excel），有则直接用作字幕。
-    dir_suffix: 加在输出文件夹名后（如 "_3x4" → document\\video_3x4），不同画幅分开放。
+    dir_suffix: 旧参数，已不需要（输出目录按画幅自动选）；保留只为兼容旧调用。
     tag_aspect: 视频和清单文件名带画幅后缀（_1x1 / _3x4 / _16x9）；已有的旧名 1:1 视频直接改名，不重新渲染。
     返回各品牌视频清单 Excel 路径。
     """
@@ -97,6 +99,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
         b_style = replace(style, aspect=style.aspect or brand_aspect(brand))   # 显式指定的画幅优先
         print(f"🎞️ [{brand}] 画幅 {b_style.aspect}（{b_style.frame_size[0]}x{b_style.frame_size[1]}）")
         tag = aspect_tag(b_style.aspect) if tag_aspect else ""
+        out_dir = video_dir(brand, out_root, aspect_tag(b_style.aspect))
         imgs = scan_images(folder)
         wanted = sorted(imgs) if codes is None else [str(c).strip().upper() for c in codes]
         if codes is None and limit is not None:
@@ -117,7 +120,7 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
             if limit is not None and n_brand >= limit:
                 break
             n_brand += 1
-            out = video_dir(brand, out_root, dir_suffix) / f"{p.product_code}_video{tag}.mp4"
+            out = out_dir / f"{p.product_code}_video{tag}.mp4"
             old = out.with_name(f"{p.product_code}_video.mp4")
             if tag == "_1x1" and old.exists() and not out.exists():
                 old.rename(out)
@@ -155,13 +158,15 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
     } for p, r, out, n, track, start, aspect in records]
     paths = []
     stamp = f"{datetime.now():%Y%m%d_%H%M}"
-    for brand, df in pd.DataFrame(rows).groupby("品牌", sort=False):   # 每个品牌一份清单，放在该品牌视频目录
+    for brand, df in pd.DataFrame(rows).groupby("品牌", sort=False):   # 每个品牌一份清单，放 media\{品牌}\manifest
         tag = aspect_tag(df["画幅"].iloc[0]) if tag_aspect else ""
-        path = video_dir(brand, out_root, dir_suffix) / f"视频清单_{brand}{tag}_{stamp}.xlsx"
+        folder = video_dir(brand, out_root, aspect_tag(df["画幅"].iloc[0])) if out_root is not None else manifest_dir(brand)
+        path = folder / f"视频清单_{brand}{tag}_{stamp}.xlsx"
         path.parent.mkdir(parents=True, exist_ok=True)
         df.to_excel(path, index=False)
         paths.append(path)
-        print(f"✅ [{brand}] 视频 {(df['状态'] == '已生成').sum()}/{len(df)} 个可用，目录：{path.parent}")
+        print(f"✅ [{brand}] 视频 {(df['状态'] == '已生成').sum()}/{len(df)} 个可用，目录：{Path(df['视频文件'].iloc[0]).parent}")
+        print(f"   清单：{path}")
     return paths
 
 

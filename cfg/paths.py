@@ -121,6 +121,14 @@ STORE_PRICES_DIR = GEI_EXPORT_BASE / "store_prices"
 # 本机 E:\shared\GEI_SHARED\exclude，VM 内 \\vmware-host\Shared Folders\shared\exclude
 PRICE_EXCLUDE_DIR = GEI_EXPORT_BASE / "exclude"
 
+# 上传淘宝用的成品图片/视频（各品牌集中放共享盘，按 品牌/类型_画幅 平铺，不按商品分子目录）：
+#   media\<品牌>\image_1x1\{编码}__N_1x1.jpg     media\<品牌>\video_1x1\{编码}_video_1x1.mp4
+#   media\<品牌>\image_3x4\{编码}__N_3x4.jpg     media\<品牌>\video_3x4\{编码}_video_3x4.mp4
+#   media\<品牌>\manifest\视频清单_*.xlsx          media\_upload\<批次>\   按编码列表汇总出来的上传包
+# 路径统一用 common/media/media_paths.py 取，不要自己拼。
+# 本机 E:\shared\GEI_SHARED\media，VM 内 \\vmware-host\Shared Folders\shared\media
+MEDIA_BASE = GEI_EXPORT_BASE / "media"
+
 # 发布黑名单已迁到数据库表 publish_blocklist（见 ops/blocklist/）。
 # 以下路径仅用于：旧 Excel 迁移（run_init_blocklist）和导出 Excel 的默认目录。
 # 按顺序取第一个存在的目录（VM 内优先走共享盘，宿主机回退到 E:\shared\GEI_SHARED）。

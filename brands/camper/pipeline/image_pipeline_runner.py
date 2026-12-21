@@ -61,13 +61,13 @@ def main():
     # code_missing_path = r"D:\TB\Products\camper\repulibcation\publication_codes_missing.txt"
     # export_channel_price_excel_from_channel_ids("camper",code_missing_path)
 
-    print("导出上传用的 1:1 图片（文件名带 _1x1）→ publication\\image_1x1")
+    print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\camper\\image_1x1")
     export_1x1_images("camper")
 
-    print("生成主图视频（1:1，字幕用商品文案）→ D:\\TB\\Products\\camper\\document\\video")
+    print("生成主图视频（1:1，字幕用商品文案）→ 共享盘 media\\camper\\video_1x1")
     generate_videos_for_codes_file("camper", code_file_path)
 
-    print("生成 3:4 图片（裁掉空边）→ publication\\image_3x4，以及 3:4 视频 → document\\video_3x4")
+    print("生成 3:4 图片（裁掉空边）→ 共享盘 media\\camper\\image_3x4，以及 3:4 视频 → media\\camper\\video_3x4")
     generate_3x4_for_codes_file("camper", code_file_path)
 
 

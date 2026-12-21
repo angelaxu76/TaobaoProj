@@ -2,20 +2,22 @@
 生成淘宝主图视频（默认 1:1、15 秒），图片来自各品牌 IMAGE_PROCESS 目录（如 D:\\TB\\Products\\ecco\\publication\\image_process）。
 
 画面：每张图缓慢推近/拉远，交叉淡化；字幕依次为 短标题 → 卖点1 → 卖点2 → 推荐理由（同文案脚本）。
-输出：各品牌自己的目录 D:\\TB\\Products\\{品牌}\\document\\video\\
-        {商品编码}_video_1x1.mp4（后缀 = 画幅）
-        视频清单_{品牌}_1x1_日期.xlsx（含渠道产品ID、各店淘宝商品ID，方便上传对应）
-      document 目录不在流水线清理范围内（只清 publication / repulibcation），视频不会被删。
+输出：共享盘 media\\{品牌}\\（本机 E:\\shared\\GEI_SHARED\\media，VM 内 \\\\vmware-host\\Shared Folders\\shared\\media；
+      路径见 common/media/media_paths.py）
+        video_1x1\\{商品编码}_video_1x1.mp4（目录和后缀 = 画幅）
+        manifest\\视频清单_{品牌}_1x1_日期.xlsx（含渠道产品ID、各店淘宝商品ID，方便上传对应）
       想换位置：在 cfg/brands/{品牌}.py 里加 "VIDEO_DIR": 路径。
 运行：python -m ops.creative.run_generate_video
 品牌图片流水线（brands/*/pipeline/image_pipeline_runner.py）最后一步会调用 generate_videos_for_codes_file()，
 只做本批 publication_codes.txt 里的商品，参数用下面这一份。
 图片改名后还会调用 export_1x1_images()，把 image_process 复制一份到
-        D:\\TB\\Products\\{品牌}\\publication\\image_1x1\\（{商品编码}__1_1x1.jpg，上传图片空间用；
+        media\\{品牌}\\image_1x1\\（{商品编码}__1_1x1.jpg，上传图片空间用；
         image_process 本身不改名，详情页/首页 HTML 按 {商品编码}__N 选图）
 随后再调用 generate_3x4_for_codes_file()，额外出一套 3:4：
-        图片 D:\\TB\\Products\\{品牌}\\publication\\image_3x4\\（裁掉空边，{商品编码}__1_3x4.jpg）
-        视频 D:\\TB\\Products\\{品牌}\\document\\video_3x4\\（{商品编码}_video_3x4.mp4 + 视频清单_{品牌}_3x4_日期.xlsx）
+        图片 media\\{品牌}\\image_3x4\\（裁掉空边，{商品编码}__1_3x4.jpg）
+        视频 media\\{品牌}\\video_3x4\\（{商品编码}_video_3x4.mp4，清单同样在 manifest\\）
+按编码列表把图片和视频汇总到一个目录上传：python -m ops.creative.run_collect_media
+旧位置（D:\\TB\\Products\\{品牌}\\publication\\image_1x1 等）的文件用 python -m ops.creative.run_migrate_media 搬过来。
 """
 import shutil
 from pathlib import Path
@@ -93,7 +95,7 @@ def generate_3x4_for_codes_file(brand: str, code_file) -> list[Path]:
         style=style_with(duration=DURATION, music=MUSIC, aspect="3:4", zoom=ZOOM_3X4),
         copy_mode=COPY_MODE,
         workers=WORKERS, overwrite=OVERWRITE, stores=STORES,
-        image_dirs={brand.lower(): folder}, dir_suffix="_3x4", tag_aspect=True,
+        image_dirs={brand.lower(): folder}, tag_aspect=True,
     )
 
 

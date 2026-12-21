@@ -4,8 +4,8 @@ Barbour 图片流水线 step5：用 step4 改名后的图片生成淘宝主图�
 
 图源：linkfox_processed/{code}__1, __2, ...（按序号排，__1 = details，之后是换脸图）
 字幕：短标题 → 卖点1 → 卖点2 → 推荐理由（同 ops/creative 文案脚本）
-产出：D:\\TB\\Products\\barbour\\document\\video\\{code}_video.mp4 + 视频清单_barbour_日期.xlsx
-      （document 目录不在流水线清理范围内，视频不会被删）
+产出：共享盘 media\\barbour\\video_1x1\\{code}_video_1x1.mp4（目录/后缀 = 画幅）
+      + media\\barbour\\manifest\\视频清单_barbour_1x1_日期.xlsx（路径见 common/media/media_paths.py）
 
 参数都在 image_session.py 的 step5 段（VIDEO_*）。
 需要：pip install imageio-ffmpeg
@@ -46,6 +46,7 @@ def main() -> None:
         limit=S.VIDEO_LIMIT,
         workers=S.VIDEO_WORKERS,
         overwrite=S.VIDEO_OVERWRITE,
+        tag_aspect=True,                 # 文件名带 _1x1 等画幅后缀，和其它品牌一致（汇总上传脚本按此查找）
     )
 
 
