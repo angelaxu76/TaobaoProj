@@ -539,6 +539,7 @@ def run_d_export():
     from channels.jingya.export.export_stock_to_excel import export_stock_excel
     from channels.jingya.export.export_channel_price_excel_jingya import export_jiangya_channel_prices
     from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import generate_price_excels_bulk
+    from channels.jingya.pricing.store_price_files import price_exclude_file as store_price_exclude_file
     from brands.barbour.jingya.allocate_supplier_and_price import (
         load_manual_stock,
         load_manual_price,
@@ -599,8 +600,11 @@ def run_d_export():
             output_dir=STORE_PRICE_OUTPUT_DIR,
             suffix="_价格",
             drop_rows_without_price=False,
-            blacklist_excel_file=price_exclude_file,
-            allow_blacklist_price_increase=False,  # 锁价商品整款不调价（涨降都不动）
+            # 保价名单 PRICE_EXCLUDE_DIR\barbour_exclude.xlsx：只允许涨价，降价/持平不动（避免买家退差价）
+            blacklist_excel_file=store_price_exclude_file("barbour"),
+            allow_blacklist_price_increase=True,
+            # 手动价格清单里价格留空的 ID（锁价）：涨降都不动，优先于保价名单
+            locked_excel_file=price_exclude_file,
         )
         _ok(f"淘宝店铺价格 Excel 已生成：{STORE_PRICE_OUTPUT_DIR}", time.time() - t)
     except Exception as e:

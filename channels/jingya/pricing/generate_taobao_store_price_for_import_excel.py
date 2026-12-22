@@ -364,6 +364,7 @@ def generate_price_excels_bulk(
     drop_rows_without_price: bool = True,
     blacklist_excel_file: str | None = None,
     allow_blacklist_price_increase: bool = False,
+    locked_excel_file: str | None = None,
 ):
     """
     从 input_dir 中批量读取店铺 Excel（每个代表一个店铺），
@@ -384,6 +385,11 @@ def generate_price_excels_bulk(
                                 严格高于当前一口价的行保留并调整；降价 / 持平 / 无法判断（输入
                                 Excel 缺一口价）的行仍然过滤掉。
                               非黑名单商品不受此开关影响。
+        locked_excel_file:    锁价名单 Excel（可选，格式同黑名单：含 code/编码 列）。
+                              名单内商品无论 allow_blacklist_price_increase 如何，涨价降价都不调整。
+                              用于和 blacklist_excel_file 同时使用两种规则，例如 Barbour：
+                              手动价格清单（锁价）走这里，保价名单 <品牌>_exclude.xlsx（仅涨价）走黑名单。
+                              同一编码两份名单都有时，锁价优先。
     """
 
     if not output_dir:
@@ -407,6 +413,8 @@ def generate_price_excels_bulk(
     print(f"[INFO] 品牌: {brand}")
     print(f"[INFO] 黑名单文件: {blacklist_excel_file or '未启用'}")
     print(f"[INFO] 黑名单开关: {'仅允许涨价' if allow_blacklist_price_increase else '涨降价均不调整'}")
+    if locked_excel_file:
+        print(f"[INFO] 锁价名单文件（涨降价均不调整）: {locked_excel_file}")
 
     for f in excel_files:
         try:
@@ -419,6 +427,7 @@ def generate_price_excels_bulk(
                 blacklist_excel_file=blacklist_excel_file,
                 table_name=table_name,
                 allow_blacklist_price_increase=allow_blacklist_price_increase,
+                locked_excel_file=locked_excel_file,
             )
         except Exception as e:
             print(f"[ERROR] 处理 {f.name} 失败: {e}")
@@ -606,6 +615,7 @@ def _generate_price_excel_from_file(
     blacklist_excel_file: str | None,
     table_name: str = "barbour_inventory",
     allow_blacklist_price_increase: bool = False,
+    locked_excel_file: str | None = None,
 ):
     """
     生成价格导入表：宝贝id | skuid | 调整后价格
@@ -630,6 +640,11 @@ def _generate_price_excel_from_file(
     # 1) 黑名单
     blacklist_codes = _load_blacklist_codes(blacklist_excel_file)
     logger.info(f"黑名单启用: {'是' if blacklist_codes else '否'} | count={len(blacklist_codes)}")
+
+    # 1.1) 锁价名单（始终涨降价都不调整，优先于黑名单）
+    locked_codes = _load_blacklist_codes(locked_excel_file) if locked_excel_file else set()
+    if locked_codes:
+        logger.info(f"锁价名单启用 | count={len(locked_codes)}")
 
     # 2) 读输入 Excel + 标准化列
     df_raw = pd.read_excel(file_path, dtype=object)
@@ -675,6 +690,13 @@ def _generate_price_excel_from_file(
     _add_filtered(dropped, "dropna_code_or_size")
     df_norm = df_norm.dropna(subset=["code_part", "size_part"])
     logger.info(f"dropna(code/size): {before} -> {len(df_norm)}")
+
+    # 4.0) 锁价名单：整款过滤（涨价降价都不调）
+    if locked_codes:
+        before = len(df_norm)
+        _add_filtered(df_norm[df_norm["code_part"].isin(locked_codes)].copy(), "locked_filtered")
+        df_norm = df_norm[~df_norm["code_part"].isin(locked_codes)]
+        logger.info(f"锁价名单过滤(涨降价均不调整): {before} -> {len(df_norm)}")
 
     # 4) 黑名单过滤
     #    - allow_blacklist_price_increase=False：黑名单商品整款过滤（涨价降价都不调）
