@@ -19,6 +19,7 @@
 按编码列表把图片和视频汇总到一个目录上传：python -m ops.creative.run_collect_media
 旧位置（D:\\TB\\Products\\{品牌}\\publication\\image_1x1 等）的文件用 python -m ops.creative.run_migrate_media 搬过来。
 """
+import re
 import shutil
 from pathlib import Path
 
@@ -53,22 +54,35 @@ def read_code_file(path) -> list[str]:
     return [s.strip() for s in lines if s.strip() and not s.strip().startswith("#")]
 
 
-def export_1x1_images(brand: str) -> int:
-    """给品牌图片流水线用：IMAGE_PROCESS → image_1x1，文件名加 _1x1 后缀，上传用。需在图片改名之后调用。"""
-    src, dst = image_dir(brand), image_dir_1x1(brand)
+def _media_stem(stem: str) -> str:
+    """media 目录要求 {编码}__{序号}：已是双下划线的原样保留，{编码}_{序号} 这种（如 toast 的 IMAGE_CUTTER）补成双下划线。"""
+    if "__" in stem:
+        return stem
+    m = _SINGLE_SEP_RE.match(stem)
+    return f"{m.group('code')}__{int(m.group('idx'))}" if m else stem
+
+
+_SINGLE_SEP_RE = re.compile(r"^(?P<code>.+)_(?P<idx>\d{1,2})$")
+
+
+def export_1x1_images(brand: str, src: Path | None = None) -> int:
+    """给品牌图片流水线用：IMAGE_PROCESS（或 src 指定的方图目录）→ image_1x1，文件名加 _1x1 后缀，上传用。
+    需在图片改名之后调用。服装品牌（toast / arket）的 IMAGE_PROCESS 是长方形图，传 src=IMAGE_CUTTER。"""
+    src, dst = image_dir(brand, src), image_dir_1x1(brand)
     files = [f for f in sorted(src.iterdir()) if f.suffix.lower() in IMAGE_EXTS] if src.is_dir() else []
     if not files:
         print(f"⚠️ [{brand}] 没有 1:1 图片可导出：{src}")
         return 0
     dst.mkdir(parents=True, exist_ok=True)
     for f in files:
-        shutil.copy2(f, dst / f"{f.stem}_1x1{f.suffix}")
+        shutil.copy2(f, dst / f"{_media_stem(f.stem)}_1x1{f.suffix}")
     print(f"✅ 1:1 图片 {len(files)} 张 → {dst}")
     return len(files)
 
 
-def generate_videos_for_codes_file(brand: str, code_file) -> list[Path]:
-    """给品牌图片流水线用：为 code_file 里的商品生成主图视频（参数同本文件顶部，已存在的视频跳过）。"""
+def generate_videos_for_codes_file(brand: str, code_file, images: Path | None = None) -> list[Path]:
+    """给品牌图片流水线用：为 code_file 里的商品生成主图视频（参数同本文件顶部，已存在的视频跳过）。
+    images：视频用的图片目录，默认 IMAGE_PROCESS；服装品牌传正方形图目录 IMAGE_CUTTER。"""
     if not Path(code_file).is_file():
         print(f"⚠️ [{brand}] 编码文件不存在，跳过视频：{code_file}")
         return []
@@ -78,6 +92,7 @@ def generate_videos_for_codes_file(brand: str, code_file) -> list[Path]:
         style=style_with(duration=DURATION, music=MUSIC, aspect=ASPECT),
         copy_mode=COPY_MODE,
         workers=WORKERS, overwrite=OVERWRITE, stores=STORES, tag_aspect=True,
+        image_dirs={brand.lower(): Path(images)} if images else None,
     )
 
 
