@@ -27,6 +27,7 @@ BRANDS_TO_RUN = [
     "ecco",
     "geox",
     "toast",
+    # "arket",   # 先在数据库执行 brands/arket/database/db_create_sql.sql 建表后再打开
     # "marksandspencer",
 ]
 

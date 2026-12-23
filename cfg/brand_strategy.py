@@ -14,4 +14,5 @@ BRAND_NAME_MAP = {
     "ms": ("Marks & Spencer", "马莎"),
     "marksandspencer": ("英国M&S", "马莎"),
     "toast": ("TOAST", ""),
+    "arket": ("ARKET", ""),
 }

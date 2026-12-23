@@ -31,6 +31,7 @@ BRAND_SCRIPT_MAP = {
     "geox":            ROOT_DIR / "brands" / "geox"            / "pipeline" / "prepare_jingya_listing.py",
     "marksandspencer": ROOT_DIR / "brands" / "marksandspencer" / "pipeline" / "prepare_jingya_listing.py",
     "toast":           ROOT_DIR / "brands" / "toast"           / "pipeline" / "prepare_jingya_listing.py",
+    "arket":           ROOT_DIR / "brands" / "arket"           / "pipeline" / "prepare_jingya_listing.py",
 }
 
 

@@ -23,4 +23,5 @@ BRAND_TABLE = {
     "geox": "geox_inventory",
     "barbour": "barbour_inventory",
     "toast": "toast_inventory",
+    "arket": "arket_inventory",
 }

@@ -54,7 +54,7 @@ def _match_category(brand: str, text: str) -> str:
 
 def extract_series(p: ProductInfo) -> str:
     """系列英文名（可能含型号，如 SOFT 7）；识别不出返回空。"""
-    if p.brand == "toast":   # Toast 标题是纯描述（Cotton Needlecord Shirt），没有系列名
+    if p.brand in ("toast", "arket"):   # 标题是纯描述（Cotton Needlecord Shirt），没有系列名
         return ""
     title = strip_trademarks(p.title)
     if p.brand == "barbour":

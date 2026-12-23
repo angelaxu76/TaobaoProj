@@ -7,6 +7,7 @@ from cfg.brands.reiss import REISS
 from cfg.brands.birkenstock import BIRKENSTOCK
 from cfg.brands.marksandspencer import MARKSANDSPENCER
 from cfg.brands.toast import TOAST
+from cfg.brands.arket import ARKET
 
 
 BRAND_CONFIG = {
@@ -19,4 +20,5 @@ BRAND_CONFIG = {
     "reiss": REISS,
     "marksandspencer": MARKSANDSPENCER,
     "toast": TOAST,
+    "arket": ARKET,
 }

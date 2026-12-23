@@ -8,7 +8,7 @@
   （两个是同一个共享盘，程序会自动判断在哪边运行，不用改代码）
 
 下面三类文件，各品牌都放进同一个子目录，靠「文件名」区分品牌。
-品牌名一律小写：camper / clarks / ecco / geox / barbour / toast / marksandspencer / reiss
+品牌名一律小写：camper / clarks / ecco / geox / barbour / toast / arket / marksandspencer / reiss
 
 
 二、鲸芽导出的商品目录 Excel  →  jingya_export\
