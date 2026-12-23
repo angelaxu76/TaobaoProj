@@ -8,6 +8,7 @@ from cfg.brands.birkenstock import BIRKENSTOCK
 from cfg.brands.marksandspencer import MARKSANDSPENCER
 from cfg.brands.toast import TOAST
 from cfg.brands.arket import ARKET
+from cfg.brands.cos import COS
 
 
 BRAND_CONFIG = {
@@ -21,4 +22,5 @@ BRAND_CONFIG = {
     "marksandspencer": MARKSANDSPENCER,
     "toast": TOAST,
     "arket": ARKET,
+    "cos": COS,
 }

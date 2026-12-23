@@ -38,7 +38,8 @@ HEADERS = {
         "AppleWebKit/537.36 (KHTML, like Gecko) "
         "Chrome/131.0.0.0 Safari/537.36"
     ),
-    "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+    # 不能带 avif / webp：media.arket.com 会按 Accept 返回 AVIF（文件名仍是 .jpg），PIL 打不开
+    "Accept": "image/jpeg,image/png;q=0.9,*/*;q=0.5",
     "Accept-Language": "en-GB,en;q=0.9",
 }
 

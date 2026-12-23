@@ -24,7 +24,7 @@ from common.text.wool_keyword import detect_wool_keyword, ensure_wool_in_title
 
 SHOE_BRANDS = {"camper", "clarks", "ecco", "geox"}
 BARBOUR_BRANDS = {"barbour"}
-APPAREL_BRANDS = {"toast", "arket"}
+APPAREL_BRANDS = {"toast", "arket", "cos"}
 
 
 def _gbk_len(s: str) -> int:

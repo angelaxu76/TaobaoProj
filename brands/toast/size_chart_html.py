@@ -32,6 +32,10 @@ HEADER_MAP = [
     (r"head\s*circumference", "头围"),
     (r"palm\s*circumference", "掌围"),
     (r"foot\s*length", "脚长"),
+    # COS 尺码指南（brands/cos/fetch_size_charts.py）
+    (r"^uk\s*/\s*us$", "英/美码"),
+    (r"jean\s*size", "牛仔裤尺码"),
+    (r"arm\s*length", "臂长"),
     (r"chest\s*width|pit to pit|armpit", "胸宽(平铺)"),
     (r"\bbust\b", "胸围"),
     (r"\bchest\b", "胸围"),

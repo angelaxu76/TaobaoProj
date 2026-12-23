@@ -67,7 +67,7 @@ _SINGLE_SEP_RE = re.compile(r"^(?P<code>.+)_(?P<idx>\d{1,2})$")
 
 def export_1x1_images(brand: str, src: Path | None = None) -> int:
     """给品牌图片流水线用：IMAGE_PROCESS（或 src 指定的方图目录）→ image_1x1，文件名加 _1x1 后缀，上传用。
-    需在图片改名之后调用。服装品牌（toast / arket）的 IMAGE_PROCESS 是长方形图，传 src=IMAGE_CUTTER。"""
+    需在图片改名之后调用。服装品牌（toast / arket / cos）的 IMAGE_PROCESS 是长方形图，传 src=IMAGE_CUTTER。"""
     src, dst = image_dir(brand, src), image_dir_1x1(brand)
     files = [f for f in sorted(src.iterdir()) if f.suffix.lower() in IMAGE_EXTS] if src.is_dir() else []
     if not files:
