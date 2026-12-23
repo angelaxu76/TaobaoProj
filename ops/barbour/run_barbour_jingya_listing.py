@@ -13,8 +13,8 @@ Barbour prepare_jingya_listing 独立执行入口
   通过环境变量 BARBOUR_NODE 传给子进程，不需要再手改 session_config。
 
 Barbour 供应商多、抓取耗时远超鞋类品牌（clarks/camper/ecco/geox），
-单独拆出来跑在自己的虚拟机上，与鞋类品牌互不阻塞。鞋类品牌见
-ops/run_all_jingya_listing.py。
+单独拆出来跑在自己的虚拟机上，与其他品牌互不阻塞。鞋类品牌见
+ops/run_all_jingya_listing.py，服装品牌见 ops/run_all_jingya_listing_apparel.py。
 
 配置：
   修改下方 CONFIG 区域来调整超时时间、循环间隔、重试次数。

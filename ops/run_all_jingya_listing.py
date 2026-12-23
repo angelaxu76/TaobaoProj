@@ -5,8 +5,10 @@
 用法：
   python ops/run_all_jingya_listing.py
 
-Barbour 耗时远超鞋类品牌，已分离到独立虚拟机运行，见
-ops/barbour/run_barbour_jingya_listing.py。
+三个入口互不包含，各跑各的：
+  - 鞋类：本文件（clarks / camper / ecco / geox）
+  - 服装：ops/run_all_jingya_listing_apparel.py（toast / arket / cos / marksandspencer）
+  - Barbour：ops/barbour/run_barbour_jingya_listing.py（耗时远超其他品牌，独立虚拟机运行）
 
 配置：
   修改下方 CONFIG 区域来启用/禁用品牌、调整超时时间、设置重试次数。
@@ -26,10 +28,6 @@ BRANDS_TO_RUN = [
     "camper",
     "ecco",
     "geox",
-    "toast",
-    # "arket",   # 先在数据库执行 brands/arket/database/db_create_sql.sql 建表后再打开
-    # "cos",     # 先在数据库执行 brands/cos/database/db_create_sql.sql 建表后再打开
-    # "marksandspencer",
 ]
 
 # 某个品牌失败后是否继续跑后续品牌（True=继续，False=中止）
@@ -52,7 +50,7 @@ if __name__ == "__main__":
     sys.exit(run_pipeline(
         title="鞋类品牌 Jingya Listing 流水线",
         brands_to_run=BRANDS_TO_RUN,
-        log_name_prefix="run_all_jingya",
+        log_name_prefix="run_all_jingya_shoes",
         continue_on_failure=CONTINUE_ON_FAILURE,
         silence_timeout_sec=SILENCE_TIMEOUT_SEC,
         max_retries=MAX_RETRIES,
