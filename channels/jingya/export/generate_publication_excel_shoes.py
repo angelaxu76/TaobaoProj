@@ -8,6 +8,7 @@ from common.pricing.price_utils import calculate_jingya_prices
 from common.text.generate_taobao_title_v1 import generate_taobao_title
 from common.product.category_utils import infer_shoe_publish_category
 from common.publication.publish_blocklist import load_publish_blocklist, filter_blocked_codes
+from common.publication.publication_output import prepare_publication_excel_dir
 from common.publication.season_utils import get_next_season_label
 from common.publication.excel_columns import (
     TITLE_EN_COLUMN, CODE_COLUMN, SIZES_COLUMN, COLOR_COLUMN, LAUNCH_SEASON_COLUMN,
@@ -139,7 +140,7 @@ def generate_publication_excels(brand: str):
 
     config = BRAND_CONFIG[brand]
     txt_folder = config["TXT_DIR"]
-    output_base = config["OUTPUT_DIR"] / "publication_excels"
+    output_base = config["OUTPUT_DIR"] / "publication_excels"  # 只放图片；Excel 统一输出到 PUBLICATION_EXCEL_DIR
     image_src_dir = config["IMAGE_DIR"]
     image_dst_dir = output_base / "images"
     pg_cfg = config["PGSQL_CONFIG"]
@@ -187,6 +188,9 @@ def generate_publication_excels(brand: str):
 
     product_codes = df_codes["product_code"].tolist()
     print(f"✅ 获取到商品数: {len(product_codes)}")
+
+    # 统一输出目录：先归档该品牌上一批 Excel（没有新品时也归档，避免误用旧文件）
+    excel_dir = prepare_publication_excel_dir(brand)
 
     if not product_codes:
         print("⚠️ 没有符合条件的商品，任务结束")
@@ -354,10 +358,9 @@ def generate_publication_excels(brand: str):
     print("\n📊 分类统计：")
     print(df_all.groupby(["性别", "类目"]).size())
 
-    os.makedirs(output_base, exist_ok=True)
     print("\n📤 正在导出 Excel 文件...")
     for (gender, category), sub_df in df_all.groupby(["性别", "类目"]):
-        out_file = output_base / f"{brand}_{gender}_{category}.xlsx"
+        out_file = excel_dir / f"{brand}_{gender}_{category}.xlsx"
         if out_file.exists():
             out_file.unlink()
         cols = [c for c in col_order[(gender, category)] if c not in ("性别", "类目")]

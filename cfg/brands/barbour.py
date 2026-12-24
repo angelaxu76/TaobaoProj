@@ -82,6 +82,7 @@ BARBOUR = {
         "magrigg":           PUBLICATION_BASE / "magrigg" / "product_links.txt",
         "williampowell":     PUBLICATION_BASE / "williampowell" / "product_links.txt",
         "samturner":         PUBLICATION_BASE / "samturner" / "product_links.txt",
+        "stewardsons":       PUBLICATION_BASE / "stewardsons" / "product_links.txt",
     },
 
 
@@ -155,6 +156,11 @@ BARBOUR = {
             "extra_ratio": 1.0,
             "shipping_fee": 0.0,
         },
+        "stewardsons": {
+            "strategy": "all_ratio",
+            "extra_ratio": 1.0,
+            "shipping_fee": 0.0,
+        },
         # 默认兜底：任何没单独配的网站都走这里
         "__default__": {
             "strategy": "ratio_when_no_discount",
@@ -178,6 +184,7 @@ BARBOUR = {
         "magrigg":           PUBLICATION_BASE / "magrigg" / "TXT",
         "williampowell":     PUBLICATION_BASE / "williampowell" / "TXT",
         "samturner":         PUBLICATION_BASE / "samturner" / "TXT",
+        "stewardsons":       PUBLICATION_BASE / "stewardsons" / "TXT",
     },
 
 

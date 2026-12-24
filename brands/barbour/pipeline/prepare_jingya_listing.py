@@ -258,6 +258,8 @@ def run_a_crawl():
     from brands.barbour.supplier.williampowell_fetch_info import williampowell_fetch_info
     from brands.barbour.supplier.samturner_get_links       import samturner_get_links
     from brands.barbour.supplier.samturner_fetch_info      import samturner_fetch_info
+    from brands.barbour.supplier.stewardsons_get_links     import stewardsons_get_links
+    from brands.barbour.supplier.stewardsons_fetch_info    import stewardsons_fetch_info
     # houseoffraser 单次运行需 4-6 小时，太耗时，暂时屏蔽（保留 import 供随时恢复）
     # from brands.barbour.supplier.houseoffraser_get_links  import houseoffraser_get_links
     # from brands.barbour.supplier.houseoffraser_fetch_info import houseoffraser_fetch_info
@@ -272,12 +274,13 @@ def run_a_crawl():
         "magrigg":           (magrigg_get_links,                  lambda: magrigg_fetch_info(max_workers=7)),
         "williampowell":     (williampowell_get_links,             lambda: williampowell_fetch_info(max_workers=7)),
         "samturner":         (samturner_get_links,                 lambda: samturner_fetch_info(max_workers=7)),
+        "stewardsons":       (stewardsons_get_links,               lambda: stewardsons_fetch_info(max_workers=4)),
         # "houseoffraser":   (houseoffraser_get_links,            lambda: houseoffraser_fetch_info(max_workers=7, headless=False)),
     }
 
     # 这些供货商的 TXT 里混有非 Barbour 编码文件，抓完后移到 TXT.bk
     from brands.barbour.tools.move_non_barbour_files import move_non_barbour_files
-    _FILTER_SUPPLIERS = ["cho", "philipmorris", "terraces", "magrigg", "williampowell", "samturner"]
+    _FILTER_SUPPLIERS = ["cho", "philipmorris", "terraces", "magrigg", "williampowell", "samturner", "stewardsons"]
 
     # 单个供货商失败不中断整个 A 阶段：写 _FAILED.json 让主机跳过它，继续跑其余供货商
     failed_suppliers: dict[str, str] = {}

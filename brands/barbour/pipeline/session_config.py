@@ -174,6 +174,7 @@ A_SUPPLIERS = {
     "magrigg":           (  True,     True ),
     "williampowell":     (  True,     True ),
     "samturner":         (  True,     True ),
+    "stewardsons":       (  True,     True ),
     # "very":            (  False,     False ),
     # houseoffraser 单次运行需 4-6 小时，太耗时，暂时屏蔽
     # "houseoffraser":   (  True,     True ),
@@ -197,6 +198,7 @@ B_SUPPLIERS = [
     "magrigg",
     "williampowell",
     "samturner",
+    "stewardsons",
     # "very",
     # houseoffraser 已在 A 阶段屏蔽，不再重复导入
     # "houseoffraser",
@@ -288,7 +290,7 @@ NODE_PROFILES: dict[str, dict] = {
         "RUN_B_IMPORT":    False,
         "RUN_C_INVENTORY": False,
         "RUN_D_EXPORT":    False,
-        "a_suppliers": ["outdoorandcountry","cho", "magrigg", "williampowell", "samturner"],
+        "a_suppliers": ["outdoorandcountry","cho", "magrigg", "williampowell", "samturner", "stewardsons"],
     },
 }
 

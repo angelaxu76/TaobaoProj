@@ -16,6 +16,7 @@ from sqlalchemy import create_engine, text
 from importlib import import_module
 from config import BRAND_CONFIG, SETTINGS, EXCHANGE_RATE
 from common.publication.publish_blocklist import load_publish_blocklist, filter_blocked_codes
+from common.publication.publication_output import prepare_publication_excel_dir
 from common.product.apparel_attributes import extract_closure, extract_fabric, extract_neckline
 from common.publication.season_utils import get_next_season_label
 from common.publication.excel_columns import (
@@ -195,7 +196,7 @@ def generate_publication_excels_clothing(
 
     cfg = BRAND_CONFIG[brand]
     txt_folder = Path(cfg["TXT_DIR"])
-    output_base = Path(cfg["OUTPUT_DIR"]) / "publication_excels_outerwear"  # 维持原目录以兼容
+    output_base = Path(cfg["OUTPUT_DIR"]) / "publication_excels_outerwear"  # 只放图片；Excel 统一输出到 PUBLICATION_EXCEL_DIR
     image_src_dir = Path(cfg.get("IMAGE_DIR", txt_folder.parent))
     image_dst_dir = output_base / "images"
     pg = cfg["PGSQL_CONFIG"]
@@ -281,6 +282,9 @@ def generate_publication_excels_clothing(
         df = df[~df["product_code"].astype(str).str.strip().str.upper().isin(blocklist)]
 
     print(f"✅ 候选商品数：{len(df)}")
+    # 统一输出目录：先归档该品牌上一批 Excel（没有新品时也归档，避免误用旧文件）
+    excel_dir = prepare_publication_excel_dir(brand)
+
     if df.empty:
         print("⚠️ 没有符合条件的商品，任务结束"); return
 
@@ -355,11 +359,10 @@ def generate_publication_excels_clothing(
         print("⚠️ 没有可生成的数据"); return
 
     # 导出 Excel（分性别/类目）
-    output_base.mkdir(parents=True, exist_ok=True)
     print("\n📤 导出 Excel ...")
     for (gender, category), sub in df_all.groupby(["性别", "类目"], dropna=False):
         g = _safe_path_part(gender or ""); c = _safe_path_part(category or "")
-        out_file = output_base / f"{brand}_{g}_{c}.xlsx"
+        out_file = excel_dir / f"{brand}_{g}_{c}.xlsx"
         if out_file.exists(): out_file.unlink()
         sub.drop(columns=["性别","类目"]).to_excel(out_file, index=False)
         print(f"✅ 导出：{out_file}")

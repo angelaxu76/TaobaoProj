@@ -121,6 +121,11 @@ STORE_PRICES_DIR = GEI_EXPORT_BASE / "store_prices"
 # 本机 E:\shared\GEI_SHARED\exclude，VM 内 \\vmware-host\Shared Folders\shared\exclude
 PRICE_EXCLUDE_DIR = GEI_EXPORT_BASE / "exclude"
 
+# 新品发布 Excel（generate_publication_excels / generate_publication_excels_clothing）统一输出目录，所有品牌放一起：
+#   文件名 "<品牌小写>_<性别>_<类目>.xlsx"；每次导出前该品牌上一批自动移到 _backup\<品牌>\<时间>
+# 本机 E:\shared\GEI_SHARED\publication_excels，VM 内 \\vmware-host\Shared Folders\shared\publication_excels
+PUBLICATION_EXCEL_DIR = GEI_EXPORT_BASE / "publication_excels"
+
 # 上传淘宝用的成品图片/视频（各品牌集中放共享盘，按 品牌/类型_画幅 平铺，不按商品分子目录）：
 #   media\<品牌>\image_1x1\{编码}__N_1x1.jpg     media\<品牌>\video_1x1\{编码}_video_1x1.mp4
 #   media\<品牌>\image_3x4\{编码}__N_3x4.jpg     media\<品牌>\video_3x4\{编码}_video_3x4.mp4
