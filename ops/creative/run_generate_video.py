@@ -96,10 +96,16 @@ def generate_videos_for_codes_file(brand: str, code_file, images: Path | None = 
     )
 
 
-def generate_3x4_for_codes_file(brand: str, code_file) -> list[Path]:
-    """给品牌图片流水线用：IMAGE_PROCESS → 3:4 图片（裁掉空边）→ 3:4 视频。需在图片改名之后调用。"""
+def export_3x4_images(brand: str) -> int:
+    """给品牌图片流水线用：IMAGE_PROCESS → 3:4 图片（裁掉空边）→ image_3x4。需在图片改名之后调用。"""
+    return batch_crop_to_3x4(image_dir(brand), image_dir_3x4(brand))
+
+
+def generate_3x4_for_codes_file(brand: str, code_file, export_images: bool = True) -> list[Path]:
+    """给品牌图片流水线用：3:4 图片 → 3:4 视频。需在图片改名之后调用。
+    export_images=False：前面已调用过 export_3x4_images()（服装品牌，HTML 要用 3:4 图），只做视频。"""
     folder = image_dir_3x4(brand)
-    if not batch_crop_to_3x4(image_dir(brand), folder):
+    if export_images and not export_3x4_images(brand):
         return []
     if not Path(code_file).is_file():
         print(f"⚠️ [{brand}] 编码文件不存在，跳过 3:4 视频：{code_file}")

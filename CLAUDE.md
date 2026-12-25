@@ -170,7 +170,7 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 | `ops/barbour/` | Barbour 上架流水线入口：单机全跑 / 双机主机 `_main` / 双机副机 `_worker` / 只重算导出 `run_export_only.py`，索引见 `ops/barbour/__init__.py` |
 | `ops/blocklist/` | 发布黑名单（DB 表 `publish_blocklist`）：建表迁移、刷新折扣、导出/导入 Excel、手动加入/解除，索引见 `ops/blocklist/__init__.py` |
 | `ops/creative/run_generate_copy_excel.py` | 生成卖点1/卖点2/推荐理由/短标题/宝贝名称 → 审核 Excel + 每店一个淘宝素材导入文件（不入库），配置 `cfg/creative_config.py` |
-| `ops/creative/run_generate_video.py` | 商品图片（品牌 IMAGE_PROCESS 目录）→ 1:1 主图视频 + 视频清单（需 `pip install imageio-ffmpeg`）；鞋类 image_pipeline_runner 另调 `generate_3x4_for_codes_file()` 出 3:4 图片（裁剪在 `helper/image/crop_to_3x4.py`）和 3:4 视频；1:1 图由 `export_1x1_images()` 从 `image_process` 复制（`image_process` 不改名，HTML 按 `{code}__N` 选图）。服装品牌（toast / arket / cos）的 `image_process` 是长方形图，1:1 图和 1:1 视频改用 `IMAGE_CUTTER` 方图（`export_1x1_images(brand, src=...)` / `generate_videos_for_codes_file(..., images=...)`），3:4 仍从 `image_process` 出。成品都输出到共享盘 `media\<品牌>\`，见下方「上传素材目录」 |
+| `ops/creative/run_generate_video.py` | 商品图片（品牌 IMAGE_PROCESS 目录）→ 1:1 主图视频 + 视频清单（需 `pip install imageio-ffmpeg`）；鞋类 image_pipeline_runner 另调 `generate_3x4_for_codes_file()` 出 3:4 图片（裁剪在 `helper/image/crop_to_3x4.py`）和 3:4 视频；1:1 图由 `export_1x1_images()` 从 `image_process` 复制。7 个 image_pipeline_runner 改名后先导出图片到 `media\`，再生成 HTML，HTML 直接从 media 取图（`media_aspect="1x1"`，服装 `"3x4"`；没有图的商品不生成页面；不传则仍读 `IMAGE_PROCESS`，Barbour / M&S / REISS 用）。服装品牌（toast / arket / cos）的 `image_process` 是长方形图，1:1 图和 1:1 视频改用 `IMAGE_CUTTER` 方图（`export_1x1_images(brand, src=...)` / `generate_videos_for_codes_file(..., images=...)`），3:4 仍从 `image_process` 出。成品都输出到共享盘 `media\<品牌>\`，见下方「上传素材目录」 |
 | `ops/creative/run_collect_media.py` | 按商品编码列表（txt/xlsx，可不写品牌）把 `media\` 下的图片/视频汇总到 `media\_upload\<日期>_<批次>\`，附缺失清单 |
 | `ops/creative/run_migrate_media.py` | 一次性：旧位置（`publication/image_1x1`、`document/video` 等）→ `media\`，默认 DRY_RUN |
 
@@ -178,7 +178,7 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 
 **上传素材目录**：`MEDIA_BASE`（`cfg/paths.py`，本机 `E:\shared\GEI_SHARED\media`，VM 内走共享盘），按 品牌 / 类型_画幅 平铺：
 `media\<品牌>\image_1x1\{code}__N_1x1.jpg`、`image_3x4\{code}__N_3x4.jpg`、`video_1x1\{code}_video_1x1.mp4`、`video_3x4\{code}_video_3x4.mp4`、`first_page\{code}_First.png`、`description\{code}_Details.png`、`merged\{code}_merged.jpg`、`manifest\视频清单_*.xlsx`。
-路径统一用 `common/media/media_paths.py`（`media_dir` / `find_images` / `find_video` / `locate_brands` / 批量 `scan_media` / `scan_set`），不要自己拼；页面图由 `common/media/pages.py` 的 `export_page_images(brand)` 从品牌 `publication` 复制（本地保留，只补缺的和更新过的）；品牌配置 `IMAGE_1X1` / `IMAGE_3X4` / `VIDEO_DIR` 仍可单独覆盖。
+路径统一用 `common/media/media_paths.py`（`media_dir` / `find_images` / `find_video` / `locate_brands` / 批量 `scan_media` / `scan_set`），不要自己拼；页面图在 `common/media/pages.py`：首页/详情页截图用 `trim_pages_to_media(brand, page)` 裁边后直接写进 media（HTML 和截图只是本地临时文件，不再写本地 `html_cutter`），合并图用 `export_page_images(brand)` 复制；品牌配置 `IMAGE_1X1` / `IMAGE_3X4` / `VIDEO_DIR` 仍可单独覆盖。
 
 **发布黑名单**：核心库 `common/publication/publish_blocklist.py`，数据在 PostgreSQL 表 `publish_blocklist`（不再用 Excel）。
 `generate_publication_excel_*.py` 调 `load_publish_blocklist()` 过滤；`release_on_discount=TRUE` 的商品在供应商打折后自动放行。

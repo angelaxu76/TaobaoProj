@@ -12,16 +12,16 @@ COS 图片 + 详情页流水线（与 toast / camper / clarks 一致）
   4. 正方形图复制到 document 长期图库     → IMAGE_DIR（发布 Excel 从这里取图）
   5. 抖动后的长方形图合并（不用等人工筛选）→ MERGED_DIR
   6. 按优先级把 IMAGE_PROCESS 改名为 __1/__2/...（供选图用）
-  7. 用长方形图生成详情卡 + 首页 HTML     → HTML_DIR_DES / HTML_DIR_FIRST_PAGE
-  8. 详情 HTML → 图片 → 裁边              → HTML_IMAGE_DES → HTML_CUTTER_DES
-  9. 首页 HTML → 图片 → 裁边              → HTML_IMAGE_FIRST_PAGE → HTML_CUTTER_FIRST_PAGE
+  7. 先把长方形图导出成 3:4 → media\\cos\\image_3x4，再用它生成详情卡 + 首页 HTML → HTML_DIR_DES / HTML_DIR_FIRST_PAGE
+  8. 详情 HTML → 图片 → 裁边              → HTML_IMAGE_DES（本地临时）→ media\\cos\\description
+  9. 首页 HTML → 图片 → 裁边              → HTML_IMAGE_FIRST_PAGE（本地临时）→ media\\cos\\first_page
  10. 生成尺码表（json + html，已有的跳过）→ SIZE_CHART_DIR（publication/size）
  11. 尺码表 html → 图片（已有图片的跳过） → SIZE_CHART_IMAGE_DIR（publication/size_image）
  12. 上传用 1:1 图片：IMAGE_CUTTER 正方形图  → 共享盘 media\\cos\\image_1x1（{编码}__N_1x1.jpg）
  13. 1:1 主图视频（字幕用商品文案）：IMAGE_CUTTER → media\\cos\\video_1x1
  14. 3:4 图片 + 3:4 视频：IMAGE_PROCESS 长方形图 → media\\cos\\image_3x4 / video_3x4
      （与 camper 等鞋类一致；区别是鞋类的 IMAGE_PROCESS 本身就是方图，服装的方图在 IMAGE_CUTTER）
- 15. 首页图 / 详情页图 / 合并图            → media\\cos\\first_page / description / merged
+ 15. 合并图                               → media\\cos\\merged
      12~14 放在最后：在 IMAGE_CUTTER 里手动替换 LaMa 错图后，只开 12~14 重跑即可
 
 COS 商品详情里没有视频。
@@ -44,10 +44,9 @@ import helper.image.cut_square_white_watermark as cutout
 from helper.image.copy_images import copy_images
 from helper.image.merge_product_images import batch_merge_images
 from helper.html.html_to_png_multithread import convert_html_to_images
-from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
-from common.media.pages import export_page_images
-from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
+from common.media.pages import export_page_images, trim_pages_to_media
+from ops.creative.run_generate_video import export_1x1_images, export_3x4_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 
 # ── 步骤开关 ──────────────────────────────────────────────────────
 RUN_1_DOWNLOAD     = True
@@ -134,20 +133,24 @@ def main():
         print("按优先级把 IMAGE_PROCESS 里的图片改名为 __1/__2/...")
         rename_by_shot_priority(COS["IMAGE_PROCESS"], brand="cos")
 
+    if RUN_7_HTML or RUN_14_MEDIA_3X4:
+        print("导出 3:4 图片（IMAGE_PROCESS 长方形图）→ 共享盘 media\\cos\\image_3x4，HTML 和 3:4 视频从这里取图")
+        export_3x4_images("cos")
+
     if RUN_7_HTML:
-        print("生成产品详情卡HTML（使用 IMAGE_PROCESS 里的长方形图）")
-        generate_html_from_codes_files("cos", code_file_path, max_workers=2)
-        generate_first_page_from_codes_files("cos", code_file_path)
+        print("生成产品详情卡HTML（用 media 的 3:4 图）")
+        generate_html_from_codes_files("cos", code_file_path, max_workers=2, media_aspect="3x4")
+        generate_first_page_from_codes_files("cos", code_file_path, media_aspect="3x4")
 
     if RUN_8_RENDER_DES:
-        print("生成产品详情卡图片")
+        print("生成产品详情卡图片，裁边后直接存 → 共享盘 media\\cos\\description")
         convert_html_to_images(COS["HTML_DIR_DES"], COS["HTML_IMAGE_DES"], "", HTML_WORKERS)
-        trim_sides_batch(COS["HTML_IMAGE_DES"], COS["HTML_CUTTER_DES"])
+        trim_pages_to_media("cos", "description")
 
     if RUN_9_RENDER_FIRST:
-        print("生成产品首页图片")
+        print("生成产品首页图片，裁边后直接存 → 共享盘 media\\cos\\first_page")
         convert_html_to_images(COS["HTML_DIR_FIRST_PAGE"], COS["HTML_IMAGE_FIRST_PAGE"], "", HTML_WORKERS)
-        trim_sides_batch(COS["HTML_IMAGE_FIRST_PAGE"], COS["HTML_CUTTER_FIRST_PAGE"])
+        trim_pages_to_media("cos", "first_page")
 
     if RUN_10_SIZE_CHART:
         print("生成尺码表 → json + html（已有的跳过）")
@@ -167,11 +170,11 @@ def main():
         generate_videos_for_codes_file("cos", code_file_path, images=COS["IMAGE_CUTTER"])
 
     if RUN_14_MEDIA_3X4:
-        print("生成 3:4 图片（IMAGE_PROCESS 长方形图）→ media\\cos\\image_3x4，以及 3:4 视频 → media\\cos\\video_3x4")
-        generate_3x4_for_codes_file("cos", code_file_path)
+        print("生成 3:4 视频 → 共享盘 media\\cos\\video_3x4")
+        generate_3x4_for_codes_file("cos", code_file_path, export_images=False)
 
     if RUN_15_MEDIA_PAGES:
-        print("导出首页图、详情页图、合并图 → 共享盘 media\\cos\\first_page / description / merged")
+        print("导出合并图 → 共享盘 media\\cos\\merged")
         export_page_images("cos")
 
 

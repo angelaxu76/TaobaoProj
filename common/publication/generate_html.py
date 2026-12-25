@@ -4,6 +4,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from common.text.translate import safe_translate
 from common.text.ad_sanitizer import sanitize_text, sanitize_features
+from common.media.media_paths import browser_uri, pick_image
 from config import BRAND_CONFIG
 
 PLACEHOLDER_IMG = "https://via.placeholder.com/500x500?text=No+Image"
@@ -240,7 +241,7 @@ def extract_features(description_en):
             out.append(zh_clean)
     return out
 
-def generate_html(data, output_path, image_dir, brand):
+def generate_html(data, output_path, image_dir, brand, image_uri=None):
     product_name = data.get("Product Name", "")
 
     # 描述
@@ -257,7 +258,7 @@ def generate_html(data, output_path, image_dir, brand):
     material = sanitize_text(safe_translate(clean_mat_en, target_lang="ZH"))
 
     code = data.get("Product Code", "")
-    image_path = find_image_path(code, image_dir, brand)
+    image_path = image_uri or find_image_path(code, image_dir, brand)
 
     # 特性
     feature_field = data.get("Feature", "")
@@ -316,12 +317,20 @@ def generate_html(data, output_path, image_dir, brand):
 
 
 # === 多线程处理 ===
-def process_file(txt_file, image_dir, html_dir, brand):
+def process_file(txt_file, image_dir, html_dir, brand, media_aspect=None):
     try:
         data = parse_txt(txt_file)
         code = data.get("Product Code", txt_file.stem)
         output_file = html_dir / f"{code}_Details.html"
-        generate_html(data, output_file, image_dir, brand)
+        image_uri = None
+        if media_aspect:
+            priority = BRAND_CONFIG[brand.lower()].get("IMAGE_DES_PRIORITY", [])
+            img = pick_image(brand, code, priority, media_aspect)
+            if img is None:
+                output_file.unlink(missing_ok=True)      # 旧 HTML 也删掉，避免被转成图片
+                return f"❌ {code}: media 里没有 {media_aspect} 图片，不生成详情页"
+            image_uri = browser_uri(img)
+        generate_html(data, output_file, image_dir, brand, image_uri)
         return f"✅ {output_file.name}"
     except Exception as e:
         return f"❌ {txt_file.name}: {e}"
@@ -511,13 +520,16 @@ def _read_codes_file(codes_file: Path) -> list[str]:
     return ordered
 
 
-def generate_html_from_codes_files(brand: str, codes_file: str | Path, max_workers: int = 4):
+def generate_html_from_codes_files(brand: str, codes_file: str | Path, max_workers: int = 4,
+                                   media_aspect: str | None = None):
     """
     根据“商品编码列表txt”选择对应TXT并生成HTML。
     路径与 generate_html_from_images 一致：读取 BRAND_CONFIG[brand] 的 TXT/IMAGE/HTML 目录。
     :param brand: 品牌名（如 'camper', 'barbour', 'clarks'）
     :param codes_file: 商品编码列表txt路径（如 D:\\TB\\Products\\camper\\repulibcation\\publication_codes.txt）
     :param max_workers: 线程数
+    :param media_aspect: "1x1" / "3x4" = 从共享盘 media\\{品牌}\\image_{画幅} 取图，没有图的商品不生成；
+                         None = 从 IMAGE_PROCESS 取图（Barbour / M&S / REISS）
     """
     brand = brand.lower()
     if brand not in BRAND_CONFIG:
@@ -576,7 +588,7 @@ def generate_html_from_codes_files(brand: str, codes_file: str | Path, max_worke
     print(f"开始处理 {len(selected_txts)} 个文件，使用 {max_workers} 个线程.")
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = {
-            executor.submit(process_file, txt_file, image_dir, html_dir, brand): txt_file
+            executor.submit(process_file, txt_file, image_dir, html_dir, brand, media_aspect): txt_file
             for txt_file in selected_txts
         }
         for future in as_completed(futures):

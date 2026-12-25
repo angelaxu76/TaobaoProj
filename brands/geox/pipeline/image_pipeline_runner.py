@@ -6,12 +6,11 @@ from brands.camper.helpers_local.image_defender_with_flip import batch_process_i
 from common.publication.generate_html_FristPage import generate_first_page_from_codes_files
 from helper.image.merge_product_images import batch_merge_images
 from helper.html.html_to_png_multithread import convert_html_to_images
-from helper.image.trim_sides_batch import trim_sides_batch
 from helper.image.crop_to_square import run_crop_and_expand
 from helper.image.copy_images import copy_images
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
 from common.media.pending import prepare_pending
-from common.media.pages import export_page_images
+from common.media.pages import export_page_images, trim_pages_to_media
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 from ops.creative.run_collect_media import collect_media
 from brands.geox.download_product_images import download_geox_images_by_code_file
@@ -72,23 +71,23 @@ def process_images(code_file_path):
     print("按优先级把 IMAGE_PROCESS 里的图片改名为 __1/__2/...")
     rename_by_shot_priority(GEOX["IMAGE_PROCESS"], brand="geox")
 
-    print("生成产品详情卡HTML")
-    generate_html_from_codes_files("GEOX",code_file_path)
-    generate_first_page_from_codes_files("GEOX",code_file_path)
-
-    print("生成产品详情卡图片")
-    convert_html_to_images(GEOX["HTML_DIR_DES"], GEOX["HTML_IMAGE_DES"],"",6)
-    trim_sides_batch(GEOX["HTML_IMAGE_DES"],GEOX["HTML_CUTTER_DES"])
-
-    print("生成产品首页图片")
-    convert_html_to_images(GEOX["HTML_DIR_FIRST_PAGE"], GEOX["HTML_IMAGE_FIRST_PAGE"],"",6)
-    trim_sides_batch(GEOX["HTML_IMAGE_FIRST_PAGE"],GEOX["HTML_CUTTER_FIRST_PAGE"])
-
-    print("导出首页图、详情页图、合并图 → 共享盘 media\\geox\\first_page / description / merged")
-    export_page_images("geox")
-
-    print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\geox\\image_1x1")
+    print("导出上传用的 1:1 图片（文件名带 _1x1，下面的 HTML 从这里取图）→ 共享盘 media\\geox\\image_1x1")
     export_1x1_images("geox")
+
+    print("生成产品详情卡HTML（用 media 的 1:1 图）")
+    generate_html_from_codes_files("GEOX",code_file_path,media_aspect="1x1")
+    generate_first_page_from_codes_files("GEOX",code_file_path,media_aspect="1x1")
+
+    print("生成产品详情卡图片，裁边后直接存 → 共享盘 media\\geox\\description")
+    convert_html_to_images(GEOX["HTML_DIR_DES"], GEOX["HTML_IMAGE_DES"],"",6)
+    trim_pages_to_media("geox", "description")
+
+    print("生成产品首页图片，裁边后直接存 → 共享盘 media\\geox\\first_page")
+    convert_html_to_images(GEOX["HTML_DIR_FIRST_PAGE"], GEOX["HTML_IMAGE_FIRST_PAGE"],"",6)
+    trim_pages_to_media("geox", "first_page")
+
+    print("导出合并图 → 共享盘 media\\geox\\merged")
+    export_page_images("geox")
 
     print("生成主图视频（1:1，字幕用商品文案）→ 共享盘 media\\geox\\video_1x1")
     generate_videos_for_codes_file("geox", code_file_path)

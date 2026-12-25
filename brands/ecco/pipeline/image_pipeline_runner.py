@@ -4,10 +4,9 @@ from helper.image.merge_product_images import batch_merge_images
 from common.publication.generate_html import generate_html_from_codes_files
 from common.publication.generate_html_FristPage import generate_first_page_from_codes_files
 from helper.html.html_to_png_multithread import convert_html_to_images
-from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
 from common.media.pending import prepare_pending
-from common.media.pages import export_page_images
+from common.media.pages import export_page_images, trim_pages_to_media
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 from ops.creative.run_collect_media import collect_media
 from brands.ecco.download_product_images_v2 import download_images_by_code_file
@@ -48,23 +47,23 @@ def process_images(code_file_path):
     print("按优先级把 IMAGE_PROCESS 里的图片改名为 __1/__2/...")
     rename_by_shot_priority(ECCO["IMAGE_PROCESS"], brand="ecco")
 
-    print("生成产品详情卡HTML")
-    generate_html_from_codes_files("ecco",code_file_path)
-    generate_first_page_from_codes_files("ecco",code_file_path)
-
-    print("生成产品详情卡图片")
-    convert_html_to_images(ECCO["HTML_DIR_DES"], ECCO["HTML_IMAGE_DES"],"",6)
-    trim_sides_batch(ECCO["HTML_IMAGE_DES"],ECCO["HTML_CUTTER_DES"])
-
-    print("生成产品首页图片")
-    convert_html_to_images(ECCO["HTML_DIR_FIRST_PAGE"], ECCO["HTML_IMAGE_FIRST_PAGE"],"",6)
-    trim_sides_batch(ECCO["HTML_IMAGE_FIRST_PAGE"],ECCO["HTML_CUTTER_FIRST_PAGE"])
-
-    print("导出首页图、详情页图、合并图 → 共享盘 media\\ecco\\first_page / description / merged")
-    export_page_images("ecco")
-
-    print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\ecco\\image_1x1")
+    print("导出上传用的 1:1 图片（文件名带 _1x1，下面的 HTML 从这里取图）→ 共享盘 media\\ecco\\image_1x1")
     export_1x1_images("ecco")
+
+    print("生成产品详情卡HTML（用 media 的 1:1 图）")
+    generate_html_from_codes_files("ecco",code_file_path,media_aspect="1x1")
+    generate_first_page_from_codes_files("ecco",code_file_path,media_aspect="1x1")
+
+    print("生成产品详情卡图片，裁边后直接存 → 共享盘 media\\ecco\\description")
+    convert_html_to_images(ECCO["HTML_DIR_DES"], ECCO["HTML_IMAGE_DES"],"",6)
+    trim_pages_to_media("ecco", "description")
+
+    print("生成产品首页图片，裁边后直接存 → 共享盘 media\\ecco\\first_page")
+    convert_html_to_images(ECCO["HTML_DIR_FIRST_PAGE"], ECCO["HTML_IMAGE_FIRST_PAGE"],"",6)
+    trim_pages_to_media("ecco", "first_page")
+
+    print("导出合并图 → 共享盘 media\\ecco\\merged")
+    export_page_images("ecco")
 
     print("生成主图视频（1:1，字幕用商品文案）→ 共享盘 media\\ecco\\video_1x1")
     generate_videos_for_codes_file("ecco", code_file_path)

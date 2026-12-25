@@ -2,6 +2,7 @@ import sys
 import re
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from common.media.media_paths import browser_uri, pick_image
 from config import BRAND_CONFIG
 
 # ===== 可调参数 =====
@@ -352,13 +353,25 @@ def _read_codes_file(codes_file: Path) -> list[str]:
     return ordered
 
 
-def generate_first_page_from_codes_files(brand: str, codes_file: str | Path, max_workers: int = 6):
+def process_one_from_media(brand: str, code: str, out_dir: Path, priority: list, aspect: str) -> str:
+    out_path = out_dir / f"{code}_First.html"
+    img = pick_image(brand, code, priority, aspect)
+    if img is None:
+        out_path.unlink(missing_ok=True)      # 旧 HTML 也删掉，避免被转成图片
+        return f"❌ {code}: media 里没有 {aspect} 图片，不生成首页"
+    out_path.write_text(render_template(browser_uri(img)), encoding="utf-8")
+    return f"✅ {out_path.name}"
+
+
+def generate_first_page_from_codes_files(brand: str, codes_file: str | Path, max_workers: int = 6,
+                                         media_aspect: str | None = None):
     """
     根据“商品编码列表txt”生成首屏 HTML。
     图片与输出目录沿用 BRAND_CONFIG[brand]（与 generate_html_for_first_page 一致）。
     :param brand: 品牌（如 'camper', 'barbour', 'clarks'）
     :param codes_file: 商品编码列表txt路径（如 D:\\TB\\Products\\camper\\repulibcation\\publication_codes.txt）
     :param max_workers: 线程数
+    :param media_aspect: "1x1" / "3x4" = 从共享盘 media\\{品牌}\\image_{画幅} 取图，没有图的商品不生成；None = 从 IMAGE_PROCESS 取图
     """
     brand = brand.lower()
     if brand not in BRAND_CONFIG:
@@ -380,7 +393,8 @@ def generate_first_page_from_codes_files(brand: str, codes_file: str | Path, max
     print(f"▶ 生成首屏 HTML（按编码列表驱动）：brand={brand}，编码数={len(codes_raw)}，输出目录={hero_dir}")
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         futs = [
-            ex.submit(process_one, code, image_dir, hero_dir, priority)
+            ex.submit(process_one_from_media, brand, code, hero_dir, priority, media_aspect) if media_aspect
+            else ex.submit(process_one, code, image_dir, hero_dir, priority)
             for code in codes_raw
         ]
         for f in as_completed(futs):

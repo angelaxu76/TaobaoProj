@@ -106,6 +106,25 @@ def find_images(brand: str, code: str, aspect: str = "1x1", max_n: int = MAX_IMA
     return found
 
 
+def pick_image(brand: str, code: str, priority: list, aspect: str = "1x1") -> Path | None:
+    """详情页/首页选图：按 priority 里的序号取第一张存在的，都没有取序号最小的，一张都没有返回 None。"""
+    a = norm_aspect(aspect)
+    folder = media_dir(brand, "image", a)
+    for n in [*(i for i in priority if isinstance(i, int)), *range(1, MAX_IMAGES + 1)]:
+        for ext in IMAGE_EXTS:
+            p = folder / f"{code}__{n}_{a}{ext}"
+            if p.is_file():
+                return p
+    return None
+
+
+def browser_uri(path: Path) -> str:
+    r"""HTML 里引用图片的地址。网络路径（VM 内 \\vmware-host\...）要写成 file://///主机/...，
+    Path.as_uri() 的 file://主机/... Firefox 加载不出图。"""
+    uri = Path(path).absolute().as_uri()
+    return uri if uri.startswith("file:///") else uri.replace("file://", "file://///", 1)
+
+
 def locate_brands(code: str, brands: list[str] | None = None) -> list[str]:
     """不知道品牌时：看哪些品牌下有这个编码的 1:1 视频或第 1 张 1:1 / 3:4 图。"""
     hits = []

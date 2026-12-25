@@ -7,10 +7,9 @@ from common.publication.generate_html import generate_html_from_codes_files
 from common.publication.generate_html_FristPage import generate_first_page_from_codes_files
 from helper.image.merge_product_images import batch_merge_images
 from helper.html.html_to_png_multithread import convert_html_to_images
-from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
 from common.media.pending import prepare_pending
-from common.media.pages import export_page_images
+from common.media.pages import export_page_images, trim_pages_to_media
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 from ops.creative.run_collect_media import collect_media
 
@@ -57,17 +56,20 @@ def process_images(code_file_path):
     print("按优先级把 IMAGE_PROCESS 里的图片改名为 __1/__2/...")
     rename_by_shot_priority(CAMPER["IMAGE_PROCESS"], brand="camper")
 
-    print("生成产品详情卡HTML")
-    generate_html_from_codes_files("camper",code_file_path,max_workers=2)
-    generate_first_page_from_codes_files("camper",code_file_path)
+    print("导出上传用的 1:1 图片（文件名带 _1x1，下面的 HTML 从这里取图）→ 共享盘 media\\camper\\image_1x1")
+    export_1x1_images("camper")
 
-    print("生成产品详情卡图片")
+    print("生成产品详情卡HTML（用 media 的 1:1 图）")
+    generate_html_from_codes_files("camper",code_file_path,max_workers=2,media_aspect="1x1")
+    generate_first_page_from_codes_files("camper",code_file_path,media_aspect="1x1")
+
+    print("生成产品详情卡图片，裁边后直接存 → 共享盘 media\\camper\\description")
     convert_html_to_images(CAMPER["HTML_DIR_DES"], CAMPER["HTML_IMAGE_DES"],"",6)
-    trim_sides_batch(CAMPER["HTML_IMAGE_DES"],CAMPER["HTML_CUTTER_DES"])
+    trim_pages_to_media("camper", "description")
 
-    print("生成产品首页图片")
+    print("生成产品首页图片，裁边后直接存 → 共享盘 media\\camper\\first_page")
     convert_html_to_images(CAMPER["HTML_DIR_FIRST_PAGE"], CAMPER["HTML_IMAGE_FIRST_PAGE"],"",6)
-    trim_sides_batch(CAMPER["HTML_IMAGE_FIRST_PAGE"],CAMPER["HTML_CUTTER_FIRST_PAGE"])
+    trim_pages_to_media("camper", "first_page")
 
     # print("导出发布商品的价格")
     code_missing_path = r"D:\TB\Products\camper\repulibcation\publication_codes_missing.txt"
@@ -77,11 +79,8 @@ def process_images(code_file_path):
     # code_missing_path = r"D:\TB\Products\camper\repulibcation\publication_codes_missing.txt"
     # export_channel_price_excel_from_channel_ids("camper",code_missing_path)
 
-    print("导出首页图、详情页图、合并图 → 共享盘 media\\camper\\first_page / description / merged")
+    print("导出合并图 → 共享盘 media\\camper\\merged")
     export_page_images("camper")
-
-    print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\camper\\image_1x1")
-    export_1x1_images("camper")
 
     print("生成主图视频（1:1，字幕用商品文案）→ 共享盘 media\\camper\\video_1x1")
     generate_videos_for_codes_file("camper", code_file_path)

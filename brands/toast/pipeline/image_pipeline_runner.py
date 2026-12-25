@@ -12,16 +12,16 @@ TOAST 图片 + 详情页流水线（与 camper / clarks 一致）
   4. 正方形图复制到 document 长期图库     → IMAGE_DIR（发布 Excel 从这里取图）
   5. 抖动后的长方形图合并（不用等人工筛选）→ MERGED_DIR
   6. 按优先级把 IMAGE_PROCESS 改名为 __1/__2/...（供选图用）
-  7. 用长方形图生成详情卡 + 首页 HTML     → HTML_DIR_DES / HTML_DIR_FIRST_PAGE
-  8. 详情 HTML → 图片 → 裁边              → HTML_IMAGE_DES → HTML_CUTTER_DES
-  9. 首页 HTML → 图片 → 裁边              → HTML_IMAGE_FIRST_PAGE → HTML_CUTTER_FIRST_PAGE
+  7. 先把长方形图导出成 3:4 → media\\toast\\image_3x4，再用它生成详情卡 + 首页 HTML → HTML_DIR_DES / HTML_DIR_FIRST_PAGE
+  8. 详情 HTML → 图片 → 裁边              → HTML_IMAGE_DES（本地临时）→ media\\toast\\description
+  9. 首页 HTML → 图片 → 裁边              → HTML_IMAGE_FIRST_PAGE（本地临时）→ media\\toast\\first_page
  10. 抓尺码表（json + html，已抓过的跳过）→ SIZE_CHART_DIR（publication/size）
  11. 尺码表 html → 图片（已有图片的跳过） → SIZE_CHART_IMAGE_DIR（publication/size_image）
  12. 上传用 1:1 图片：IMAGE_CUTTER 正方形图  → 共享盘 media\\toast\\image_1x1（{编码}__N_1x1.jpg）
  13. 1:1 主图视频（字幕用商品文案）：IMAGE_CUTTER → media\\toast\\video_1x1
  14. 3:4 图片 + 3:4 视频：IMAGE_PROCESS 长方形图 → media\\toast\\image_3x4 / video_3x4
      （与 camper 等鞋类一致；区别是鞋类的 IMAGE_PROCESS 本身就是方图，服装的方图在 IMAGE_CUTTER）
- 15. 首页图 / 详情页图 / 合并图            → media\\toast\\first_page / description / merged
+ 15. 合并图                               → media\\toast\\merged
   0. 开着 RUN_1_DOWNLOAD 时先查 media\\toast：1:1/3:4 图片、视频和页面图（15）都已存在的商品整个跳过（不下载、不处理，
      也不生成详情页/首页/尺码表图）；只重跑后面步骤时不检查，沿用上次的待处理编码
  16. 本批全部商品（含跳过的）的图片和视频汇总 → 共享盘 media\\_upload\\{时间}_toast
@@ -45,11 +45,10 @@ import helper.image.cut_square_white_watermark as cutout
 from helper.image.copy_images import copy_images
 from helper.image.merge_product_images import batch_merge_images
 from helper.html.html_to_png_multithread import convert_html_to_images
-from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
 from common.media.pending import last_pending, prepare_pending
-from common.media.pages import export_page_images
-from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
+from common.media.pages import export_page_images, trim_pages_to_media
+from ops.creative.run_generate_video import export_1x1_images, export_3x4_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 from ops.creative.run_collect_media import collect_media
 
 # ── 步骤开关 ──────────────────────────────────────────────────────
@@ -156,20 +155,24 @@ def process_images(code_file_path):
         print("按优先级把 IMAGE_PROCESS 里的图片改名为 __1/__2/...")
         rename_by_shot_priority(TOAST["IMAGE_PROCESS"], brand="toast")
 
+    if RUN_7_HTML or RUN_14_MEDIA_3X4:
+        print("导出 3:4 图片（IMAGE_PROCESS 长方形图）→ 共享盘 media\\toast\\image_3x4，HTML 和 3:4 视频从这里取图")
+        export_3x4_images("toast")
+
     if RUN_7_HTML:
-        print("生成产品详情卡HTML（使用 IMAGE_PROCESS 里的长方形图）")
-        generate_html_from_codes_files("toast", code_file_path, max_workers=2)
-        generate_first_page_from_codes_files("toast", code_file_path)
+        print("生成产品详情卡HTML（用 media 的 3:4 图）")
+        generate_html_from_codes_files("toast", code_file_path, max_workers=2, media_aspect="3x4")
+        generate_first_page_from_codes_files("toast", code_file_path, media_aspect="3x4")
 
     if RUN_8_RENDER_DES:
-        print("生成产品详情卡图片")
+        print("生成产品详情卡图片，裁边后直接存 → 共享盘 media\\toast\\description")
         convert_html_to_images(TOAST["HTML_DIR_DES"], TOAST["HTML_IMAGE_DES"], "", HTML_WORKERS)
-        trim_sides_batch(TOAST["HTML_IMAGE_DES"], TOAST["HTML_CUTTER_DES"])
+        trim_pages_to_media("toast", "description")
 
     if RUN_9_RENDER_FIRST:
-        print("生成产品首页图片")
+        print("生成产品首页图片，裁边后直接存 → 共享盘 media\\toast\\first_page")
         convert_html_to_images(TOAST["HTML_DIR_FIRST_PAGE"], TOAST["HTML_IMAGE_FIRST_PAGE"], "", HTML_WORKERS)
-        trim_sides_batch(TOAST["HTML_IMAGE_FIRST_PAGE"], TOAST["HTML_CUTTER_FIRST_PAGE"])
+        trim_pages_to_media("toast", "first_page")
 
     if RUN_10_SIZE_CHART:
         print("抓取尺码表 → json + html（已抓过的跳过）")
@@ -188,11 +191,11 @@ def process_images(code_file_path):
         generate_videos_for_codes_file("toast", code_file_path, images=TOAST["IMAGE_CUTTER"])
 
     if RUN_14_MEDIA_3X4:
-        print("生成 3:4 图片（IMAGE_PROCESS 长方形图）→ media\\toast\\image_3x4，以及 3:4 视频 → media\\toast\\video_3x4")
-        generate_3x4_for_codes_file("toast", code_file_path)
+        print("生成 3:4 视频 → 共享盘 media\\toast\\video_3x4")
+        generate_3x4_for_codes_file("toast", code_file_path, export_images=False)
 
     if RUN_15_MEDIA_PAGES:
-        print("导出首页图、详情页图、合并图 → 共享盘 media\\toast\\first_page / description / merged")
+        print("导出合并图 → 共享盘 media\\toast\\merged")
         export_page_images("toast")
 
 
