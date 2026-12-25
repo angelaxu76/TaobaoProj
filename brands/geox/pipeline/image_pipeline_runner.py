@@ -10,15 +10,29 @@ from helper.image.trim_sides_batch import trim_sides_batch
 from helper.image.crop_to_square import run_crop_and_expand
 from helper.image.copy_images import copy_images
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
+from common.media.pending import prepare_pending
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
+from ops.creative.run_collect_media import collect_media
 from brands.geox.download_product_images import download_geox_images_by_code_file
 import helper.image.cut_square_white_watermark as _cutmod
 
 
 def main():
-    code_file_path = r"D:\TB\Products\geox\repulibcation\publication_codes.txt"
+    all_codes_file = r"D:\TB\Products\geox\repulibcation\publication_codes.txt"
+
+    print("检查共享盘 media\\geox：图片和视频（1:1 + 3:4）都已存在的商品跳过")
+    pending_file = prepare_pending("geox", all_codes_file)
+    if pending_file:
+        process_images(pending_file)
+    else:
+        print("✅ 本批商品的图片和视频都已存在，不用下载和处理")
+
+    print("把本批全部商品（含跳过的）的图片和视频汇总 → 共享盘 media\\_upload\\{时间}_geox")
+    collect_media(all_codes_file, brand="geox", batch_name="geox")
 
 
+def process_images(code_file_path):
+    """下载并处理 code_file_path 里的商品（只含 media 里缺成品的）。"""
     print("下载指定商品编码的的图片")
     download_geox_images_by_code_file(code_file_path)
 

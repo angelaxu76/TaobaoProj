@@ -9,14 +9,30 @@ from helper.image.merge_product_images import batch_merge_images
 from helper.html.html_to_png_multithread import convert_html_to_images
 from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
+from common.media.pending import prepare_pending
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
+from ops.creative.run_collect_media import collect_media
 
 
 def main():
+    all_codes_file = r"D:\TB\Products\camper\repulibcation\publication_codes.txt"
+
+    print("检查共享盘 media\\camper：图片和视频（1:1 + 3:4）都已存在的商品跳过")
+    pending_file = prepare_pending("camper", all_codes_file)
+    if pending_file:
+        process_images(pending_file)
+    else:
+        print("✅ 本批商品的图片和视频都已存在，不用下载和处理")
+
+    print("把本批全部商品（含跳过的）的图片和视频汇总 → 共享盘 media\\_upload\\{时间}_camper")
+    collect_media(all_codes_file, brand="camper", batch_name="camper")
+
+
+def process_images(code_file_path):
+    """下载并处理 code_file_path 里的商品（只含 media 里缺成品的）。"""
     print("下载product_link中包含商品编码URL的图片")
     # download_camper_images()
 
-    code_file_path = r"D:\TB\Products\camper\repulibcation\publication_codes.txt"
     print("检查哪些图片缺少，TXT中编码但图片文件夹中没有图片")
     # check_missing_images("camper")
 
@@ -52,8 +68,7 @@ def main():
     convert_html_to_images(CAMPER["HTML_DIR_FIRST_PAGE"], CAMPER["HTML_IMAGE_FIRST_PAGE"],"",6)
     trim_sides_batch(CAMPER["HTML_IMAGE_FIRST_PAGE"],CAMPER["HTML_CUTTER_FIRST_PAGE"])
 
-    print("导出发布商品的价格")
-    code_file_path = r"D:\TB\Products\camper\repulibcation\publication_codes.txt"
+    # print("导出发布商品的价格")
     code_missing_path = r"D:\TB\Products\camper\repulibcation\publication_codes_missing.txt"
 
 

@@ -174,6 +174,8 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 | `ops/creative/run_collect_media.py` | 按商品编码列表（txt/xlsx，可不写品牌）把 `media\` 下的图片/视频汇总到 `media\_upload\<日期>_<批次>\`，附缺失清单 |
 | `ops/creative/run_migrate_media.py` | 一次性：旧位置（`publication/image_1x1`、`document/video` 等）→ `media\`，默认 DRY_RUN |
 
+**跳过已有素材**（clarks / camper / ecco / geox / toast 的 `image_pipeline_runner.py`；toast 仅在开着 `RUN_1_DOWNLOAD` 时检查）：`common/media/pending.py` 的 `prepare_pending(brand, code_file)` 先查 `media\`，1:1/3:4 图片和视频四类齐全的商品跳过，其余写入 `publication_codes_pending.txt` 再处理；最后 `collect_media()` 按完整编码列表汇总到 `media\_upload\<日期>_<品牌>\`。跳过的商品不会生成详情页/首页图（toast 还包括尺码表图）。
+
 **上传素材目录**：`MEDIA_BASE`（`cfg/paths.py`，本机 `E:\shared\GEI_SHARED\media`，VM 内走共享盘），按 品牌 / 类型_画幅 平铺：
 `media\<品牌>\image_1x1\{code}__N_1x1.jpg`、`image_3x4\{code}__N_3x4.jpg`、`video_1x1\{code}_video_1x1.mp4`、`video_3x4\{code}_video_3x4.mp4`、`manifest\视频清单_*.xlsx`。
 路径统一用 `common/media/media_paths.py`（`media_dir` / `find_images` / `find_video` / `locate_brands` / 批量 `scan_media`），不要自己拼；品牌配置 `IMAGE_1X1` / `IMAGE_3X4` / `VIDEO_DIR` 仍可单独覆盖。

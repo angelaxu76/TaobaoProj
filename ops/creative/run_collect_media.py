@@ -86,22 +86,26 @@ class MediaIndex:
         return [b for b in brands if any(self.files(b, code).values())]
 
 
-def main():
-    entries = read_entries(CODES_FILE)
+def collect_media(codes_file, brand: str | None = None, batch_name: str = "",
+                  sets: list[str] | None = None, output_dir: Path | None = None) -> Path | None:
+    """按编码列表汇总图片/视频，返回输出目录（编码列表为空返回 None）。品牌图片流水线最后一步也调用这里。"""
+    sets = sets or SETS
+    default_brand = brand.lower() if brand else None
+    entries = read_entries(codes_file)
     if not entries:
-        print(f"⚠️ 编码列表为空：{CODES_FILE}")
-        return
-    out_dir = Path(OUTPUT_DIR) if OUTPUT_DIR else UPLOAD_DIR / f"{datetime.now():%Y%m%d_%H%M}{'_' + BATCH_NAME if BATCH_NAME else ''}"
+        print(f"⚠️ 编码列表为空：{codes_file}")
+        return None
+    out_dir = Path(output_dir) if output_dir else UPLOAD_DIR / f"{datetime.now():%Y%m%d_%H%M}{'_' + batch_name if batch_name else ''}"
     all_brands = list_media_brands()
-    index = MediaIndex(SETS)
+    index = MediaIndex(sets)
     print(f"📋 {len(entries)} 个编码 → {out_dir}")
 
-    rows, copied = [], {s: 0 for s in SETS}
+    rows, copied = [], {s: 0 for s in sets}
     for brand, code in entries:
-        brand = brand or (BRAND.lower() if BRAND else None)
+        brand = brand or default_brand
         brands = [brand] if brand else index.locate(code, all_brands)
         if not brands:
-            rows.append({"品牌": "", "商品编码": code, **{s: 0 for s in SETS}, "状态": "找不到任何图片/视频"})
+            rows.append({"品牌": "", "商品编码": code, **{s: 0 for s in sets}, "状态": "找不到任何图片/视频"})
             continue
         if len(brands) > 1:
             print(f"⚠️ {code} 在多个品牌下都有：{', '.join(brands)}（全部复制）")
@@ -126,6 +130,11 @@ def main():
     if n_bad:
         print(f"⚠️ {n_bad} 个编码不齐全，详见：{report}")
     print(f"📁 {out_dir}")
+    return out_dir
+
+
+def main():
+    collect_media(CODES_FILE, brand=BRAND, batch_name=BATCH_NAME, sets=SETS, output_dir=OUTPUT_DIR)
 
 
 if __name__ == "__main__":
