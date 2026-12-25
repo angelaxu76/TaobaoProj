@@ -7,7 +7,7 @@ TOAST 图片 + 详情页流水线（与 camper / clarks 一致）
   1. 按编码下载商品图片（+视频）          → IMAGE_DOWNLOAD / VIDEO_DOWNLOAD
   2. 防指纹扰动（微旋转/裁剪/噪点）       → IMAGE_PROCESS（长方形，供 HTML 使用）
   3. 做成正方形                           → IMAGE_CUTTER（正方形，供上架主图使用）
-       LaMa 按背景自然扩展（默认）/ 精确抠图 + 白底（AUTO_CUTOUT）/ 补纯色（LAMA_EXTEND=False）
+       LaMa 按背景自然扩展（默认；衣服贴边、两侧颜色不同、场景图自动改补白底，见 WHITE_IF_UNSUITABLE）/ 精确抠图 + 白底（AUTO_CUTOUT）/ 补纯色（LAMA_EXTEND=False）
        LaMa 模式同时生成同名白底备选图     → IMAGE_CUTTER_WHITE（WHITE_BACKUP）
   4. 正方形图复制到 document 长期图库     → IMAGE_DIR（发布 Excel 从这里取图）
   5. 抖动后的长方形图合并（不用等人工筛选）→ MERGED_DIR
@@ -40,7 +40,7 @@ from common.publication.generate_html import generate_html_from_codes_files
 from common.publication.generate_html_FristPage import generate_first_page_from_codes_files
 from helper.image.image_antifingerprint import batch_process_images, perturb_without_border
 from helper.image.expand_square_lama import batch_expand_square
-from helper.image.expand_to_square import process_folder as expand_images_to_square
+from helper.image.expand_to_square import expand_to_square, process_folder as expand_images_to_square
 import helper.image.cut_square_white_watermark as cutout
 from helper.image.copy_images import copy_images
 from helper.image.merge_product_images import batch_merge_images
@@ -75,6 +75,7 @@ DOWNLOAD_VIDEOS = True
 FLIP = False          # 服装图有文字/印花，默认不水平翻转
 AUTO_CUTOUT = False   # True = rembg 精确抠图后放白底正方形；False = 不抠图，保留原背景（方式见 LAMA_EXTEND）
 LAMA_EXTEND = True    # AUTO_CUTOUT=False 时：True = LaMa 按背景自然补成正方形；False = 两侧补纯色
+WHITE_IF_UNSUITABLE = True   # LaMa 模式下，背景不适合扩展的图直接补白底（判断见 expand_square_lama.has_clean_background）
 WHITE_BACKUP = True   # LaMa 模式下同时生成白底备选图到 IMAGE_CUTTER_WHITE，用来替换 LaMa 补错的图
 LAMA_WORK_SIZE = 768  # LaMa 推理边长：越小越快，主体贴边处越糊（512 明显发糊，不建议更低）
 LAMA_WORKERS = 3      # LaMa 同时处理的图片数，每多一张约多占 2.5GB 内存
@@ -87,6 +88,11 @@ HTML_WORKERS = 6      # HTML → 图片渲染并发线程数
 
 def _finish_lama_square(img: Image.Image) -> Image.Image:
     return perturb_without_border(img).resize((SQUARE_SIZE, SQUARE_SIZE), Image.LANCZOS)
+
+
+def _white_square(img: Image.Image) -> Image.Image:
+    # 防指纹放在补边前，白边才是纯白
+    return expand_to_square(perturb_without_border(img), SQUARE_FILL).resize((SQUARE_SIZE, SQUARE_SIZE), Image.LANCZOS)
 
 
 def main():
@@ -131,7 +137,8 @@ def process_images(code_file_path):
             # 输入用下载原图：IMAGE_PROCESS 带防指纹加的白边，白边会被延伸出去；防指纹放到扩展之后
             batch_expand_square(TOAST["IMAGE_DOWNLOAD"], TOAST["IMAGE_CUTTER"],
                                 work_size=LAMA_WORK_SIZE, quality=SQUARE_QUALITY,
-                                post_process=_finish_lama_square, max_workers=LAMA_WORKERS)
+                                post_process=_finish_lama_square, max_workers=LAMA_WORKERS,
+                                fallback=_white_square if WHITE_IF_UNSUITABLE else None)
             if WHITE_BACKUP:
                 print("生成白底备选图（与 LaMa 图同名）")
                 # 同样从下载原图生成：IMAGE_PROCESS 第 6 步会改名，文件名就对不上了；防指纹放在补边前，白边才是纯白
