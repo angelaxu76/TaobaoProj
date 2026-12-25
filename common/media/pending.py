@@ -12,10 +12,12 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from common.media.media_paths import scan_media
+from common.media.media_paths import scan_set
+from common.media.pages import export_page_images
 from config import BRAND_CONFIG
 
-MEDIA_SETS = ("image_1x1", "image_3x4", "video_1x1", "video_3x4")   # 四类都有才算"已存在"
+MEDIA_SETS = ("image_1x1", "image_3x4", "video_1x1", "video_3x4",
+              "first_page", "description", "merged")   # 全部都有才算"已存在"
 
 
 def read_codes(path) -> list[str]:
@@ -26,7 +28,7 @@ def read_codes(path) -> list[str]:
 
 def split_by_media(brand: str, codes: list[str], sets=MEDIA_SETS) -> tuple[list[str], list[str]]:
     """(已齐全的编码, 需要处理的编码)。每个 media 目录只列一次。"""
-    index = [scan_media(brand, *s.split("_", 1)) for s in sets]
+    index = [scan_set(brand, s) for s in sets]
     done, pending = [], []
     for c in codes:
         (done if all(i.get(c.upper()) for i in index) else pending).append(c)
@@ -71,6 +73,7 @@ def prepare_pending(brand: str, code_file) -> Path | None:
     brand = brand.lower()
     cfg = BRAND_CONFIG[brand]
     codes = read_codes(code_file)
+    export_page_images(brand)       # 先把本地已生成、还没进 media 的页面图补过去，避免为此重做
     done, pending = split_by_media(brand, codes)
     print(f"🔎 [{brand}] 共 {len(codes)} 个商品：media 已齐全、跳过 {len(done)} 个，需要处理 {len(pending)} 个")
     out = _pending_file(brand)

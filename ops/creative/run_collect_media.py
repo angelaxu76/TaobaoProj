@@ -7,7 +7,7 @@ r"""
 没写品牌的编码：有 BRAND 就用 BRAND，否则在各品牌目录里找（找到多个品牌会提示，全部复制）。
 
 输出（OUTPUT_DIR 为 None 时）：media\_upload\{日期时间}_{BATCH_NAME}\
-  image_1x1\  image_3x4\  video_1x1\  video_3x4\   （按 SETS，文件名不变）
+  image_1x1\  image_3x4\  video_1x1\  video_3x4\  first_page\  description\  merged\   （按 SETS，文件名不变）
   汇总清单.xlsx    每个编码：品牌、各类文件数、缺什么
 
 运行：python -m ops.creative.run_collect_media
@@ -19,14 +19,15 @@ from pathlib import Path
 
 import pandas as pd
 
-from common.media.media_paths import UPLOAD_DIR, list_media_brands, scan_media
+from common.media.media_paths import UPLOAD_DIR, list_media_brands, scan_set
 from config import BRAND_CONFIG
 
 # ==== 参数 ====
 CODES_FILE = Path(r"D:\TB\Products\camper\repulibcation\publication_codes.txt")
 BRAND: str | None = None             # 整批同一品牌就填（如 "camper"），不填 = 自动在各品牌里找
 BATCH_NAME = ""                      # 输出目录名后缀，如 "camper新品"
-SETS = ["image_1x1", "image_3x4", "video_1x1", "video_3x4"]   # 要汇总哪些
+SETS = ["image_1x1", "image_3x4", "video_1x1", "video_3x4",
+        "first_page", "description", "merged"]   # 要汇总哪些
 OUTPUT_DIR: Path | None = None       # None = media\_upload\{日期时间}_{BATCH_NAME}
 # ==============
 
@@ -75,8 +76,7 @@ class MediaIndex:
     def get(self, brand: str, set_name: str) -> dict[str, list[Path]]:
         key = (brand, set_name)
         if key not in self._cache:
-            kind, aspect = set_name.split("_", 1)
-            self._cache[key] = scan_media(brand, kind, aspect)
+            self._cache[key] = scan_set(brand, set_name)
         return self._cache[key]
 
     def files(self, brand: str, code: str) -> dict[str, list[Path]]:

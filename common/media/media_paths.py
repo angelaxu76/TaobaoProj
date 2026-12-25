@@ -8,6 +8,9 @@ r"""
     │   ├── image_3x4\  {编码}__1_3x4.jpg ...
     │   ├── video_1x1\  {编码}_video_1x1.mp4
     │   ├── video_3x4\  {编码}_video_3x4.mp4
+    │   ├── first_page\   {编码}_First.png      首页图
+    │   ├── description\  {编码}_Details.png    详情页图
+    │   ├── merged\       {编码}_merged.jpg     合并图
     │   └── manifest\   视频清单_camper_1x1_日期.xlsx ...
     ├── clarks\ ecco\ geox\ ...
     └── _upload\        按编码列表汇总出来的上传包（ops/creative/run_collect_media.py）
@@ -30,6 +33,8 @@ from config import MEDIA_BASE
 KINDS = ("image", "video")
 ASPECTS = ("1x1", "3x4", "16x9")
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
+# 页面图（没有画幅，每个编码一张）：目录名 → 文件名后缀
+PAGE_SETS = {"first_page": "First", "description": "Details", "merged": "merged"}
 MAX_IMAGES = 20                 # 单个商品最多找几张图
 UPLOAD_DIR = MEDIA_BASE / "_upload"
 
@@ -51,6 +56,13 @@ def media_dir(brand: str, kind: str, aspect: str = "1x1") -> Path:
     if kind not in KINDS:
         raise ValueError(f"❌ kind 只能是 {KINDS}：{kind}")
     return brand_media_dir(brand) / f"{kind}_{norm_aspect(aspect)}"
+
+
+def page_dir(brand: str, page: str) -> Path:
+    r"""media\{品牌}\{first_page|description|merged}"""
+    if page not in PAGE_SETS:
+        raise ValueError(f"❌ page 只能是 {tuple(PAGE_SETS)}：{page}")
+    return brand_media_dir(brand) / page
 
 
 def manifest_dir(brand: str) -> Path:
@@ -129,3 +141,19 @@ def scan_media(brand: str, kind: str, aspect: str = "1x1") -> dict[str, list[Pat
             idx = int(m.group("idx")) if kind == "image" else 0
             found.setdefault(m.group("code").upper(), []).append((idx, f))
     return {c: [f for _, f in sorted(v)] for c, v in found.items()}
+
+
+def scan_pages(brand: str, page: str) -> dict[str, list[Path]]:
+    """编码（大写）→ [页面图]。目录不存在返回空字典。"""
+    folder, tail = page_dir(brand, page), f"_{PAGE_SETS[page]}".lower()
+    if not folder.is_dir():
+        return {}
+    return {f.stem[:-len(tail)].upper(): [f] for f in folder.iterdir()
+            if f.suffix.lower() in IMAGE_EXTS and f.stem.lower().endswith(tail)}
+
+
+def scan_set(brand: str, set_name: str) -> dict[str, list[Path]]:
+    """按目录名扫描："image_1x1" / "video_3x4" / "first_page" / "description" / "merged"。"""
+    if set_name in PAGE_SETS:
+        return scan_pages(brand, set_name)
+    return scan_media(brand, *set_name.split("_", 1))

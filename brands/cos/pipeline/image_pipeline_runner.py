@@ -21,6 +21,7 @@ COS 图片 + 详情页流水线（与 toast / camper / clarks 一致）
  13. 1:1 主图视频（字幕用商品文案）：IMAGE_CUTTER → media\\cos\\video_1x1
  14. 3:4 图片 + 3:4 视频：IMAGE_PROCESS 长方形图 → media\\cos\\image_3x4 / video_3x4
      （与 camper 等鞋类一致；区别是鞋类的 IMAGE_PROCESS 本身就是方图，服装的方图在 IMAGE_CUTTER）
+ 15. 首页图 / 详情页图 / 合并图            → media\\cos\\first_page / description / merged
      12~14 放在最后：在 IMAGE_CUTTER 里手动替换 LaMa 错图后，只开 12~14 重跑即可
 
 COS 商品详情里没有视频。
@@ -45,6 +46,7 @@ from helper.image.merge_product_images import batch_merge_images
 from helper.html.html_to_png_multithread import convert_html_to_images
 from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
+from common.media.pages import export_page_images
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 
 # ── 步骤开关 ──────────────────────────────────────────────────────
@@ -62,6 +64,7 @@ RUN_11_SIZE_IMAGE  = True
 RUN_12_MEDIA_1X1   = True
 RUN_13_VIDEO_1X1   = True
 RUN_14_MEDIA_3X4   = True
+RUN_15_MEDIA_PAGES = True
 
 # ── 参数 ──────────────────────────────────────────────────────────
 CODE_FILE = COS["OUTPUT_DIR"] / "publication_codes_outerwear.txt"
@@ -166,6 +169,10 @@ def main():
     if RUN_14_MEDIA_3X4:
         print("生成 3:4 图片（IMAGE_PROCESS 长方形图）→ media\\cos\\image_3x4，以及 3:4 视频 → media\\cos\\video_3x4")
         generate_3x4_for_codes_file("cos", code_file_path)
+
+    if RUN_15_MEDIA_PAGES:
+        print("导出首页图、详情页图、合并图 → 共享盘 media\\cos\\first_page / description / merged")
+        export_page_images("cos")
 
 
 if __name__ == "__main__":

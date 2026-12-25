@@ -21,10 +21,11 @@ TOAST 图片 + 详情页流水线（与 camper / clarks 一致）
  13. 1:1 主图视频（字幕用商品文案）：IMAGE_CUTTER → media\\toast\\video_1x1
  14. 3:4 图片 + 3:4 视频：IMAGE_PROCESS 长方形图 → media\\toast\\image_3x4 / video_3x4
      （与 camper 等鞋类一致；区别是鞋类的 IMAGE_PROCESS 本身就是方图，服装的方图在 IMAGE_CUTTER）
-  0. 开着 RUN_1_DOWNLOAD 时先查 media\\toast：1:1/3:4 图片和视频都已存在的商品整个跳过（不下载、不处理，
+ 15. 首页图 / 详情页图 / 合并图            → media\\toast\\first_page / description / merged
+  0. 开着 RUN_1_DOWNLOAD 时先查 media\\toast：1:1/3:4 图片、视频和页面图（15）都已存在的商品整个跳过（不下载、不处理，
      也不生成详情页/首页/尺码表图）；只重跑后面步骤时不检查，沿用上次的待处理编码
- 15. 本批全部商品（含跳过的）的图片和视频汇总 → 共享盘 media\\_upload\\{时间}_toast
-     12~14 放在最后：在 IMAGE_CUTTER 里手动替换 LaMa 错图后，只开 12~15 重跑即可
+ 16. 本批全部商品（含跳过的）的图片和视频汇总 → 共享盘 media\\_upload\\{时间}_toast
+     12~14 放在最后：在 IMAGE_CUTTER 里手动替换 LaMa 错图后，只开 12~16 重跑即可
 
 替换 LaMa 补错的图：在 IMAGE_CUTTER 里手动删掉错图，运行 tool_fill_white_squares.py 补上同名白底图
 （之后不要再开 RUN_3_SQUARE，否则替换的图会被重新生成覆盖）。
@@ -47,6 +48,7 @@ from helper.html.html_to_png_multithread import convert_html_to_images
 from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
 from common.media.pending import last_pending, prepare_pending
+from common.media.pages import export_page_images
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 from ops.creative.run_collect_media import collect_media
 
@@ -65,7 +67,8 @@ RUN_11_SIZE_IMAGE  = True
 RUN_12_MEDIA_1X1   = True
 RUN_13_VIDEO_1X1   = True
 RUN_14_MEDIA_3X4   = True
-RUN_15_COLLECT     = True
+RUN_15_MEDIA_PAGES = True
+RUN_16_COLLECT     = True
 
 # ── 参数 ──────────────────────────────────────────────────────────
 CODE_FILE = TOAST["OUTPUT_DIR"] / "publication_codes_outerwear.txt"
@@ -89,7 +92,7 @@ def _finish_lama_square(img: Image.Image) -> Image.Image:
 
 def main():
     if RUN_1_DOWNLOAD:
-        print("检查共享盘 media\\toast：图片和视频（1:1 + 3:4）都已存在的商品跳过")
+        print("检查共享盘 media\\toast：图片、视频（1:1 + 3:4）和首页/详情页/合并图都已存在的商品跳过")
         pending_file = prepare_pending("toast", CODE_FILE)
     else:
         # 只重跑后面的步骤（如手动替换错图后重新导出）：不查 media，否则替换的图会被当成已存在而跳过
@@ -100,7 +103,7 @@ def main():
     else:
         print("✅ 本批商品的图片和视频都已存在，不用下载和处理")
 
-    if RUN_15_COLLECT:
+    if RUN_16_COLLECT:
         print("把本批全部商品（含跳过的）的图片和视频汇总 → 共享盘 media\\_upload\\{时间}_toast")
         collect_media(CODE_FILE, brand="toast", batch_name="toast")
 
@@ -187,6 +190,10 @@ def process_images(code_file_path):
     if RUN_14_MEDIA_3X4:
         print("生成 3:4 图片（IMAGE_PROCESS 长方形图）→ media\\toast\\image_3x4，以及 3:4 视频 → media\\toast\\video_3x4")
         generate_3x4_for_codes_file("toast", code_file_path)
+
+    if RUN_15_MEDIA_PAGES:
+        print("导出首页图、详情页图、合并图 → 共享盘 media\\toast\\first_page / description / merged")
+        export_page_images("toast")
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ from helper.image.crop_to_square import run_crop_and_expand
 from helper.image.copy_images import copy_images
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
 from common.media.pending import prepare_pending
+from common.media.pages import export_page_images
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 from ops.creative.run_collect_media import collect_media
 from brands.geox.download_product_images import download_geox_images_by_code_file
@@ -20,7 +21,7 @@ import helper.image.cut_square_white_watermark as _cutmod
 def main():
     all_codes_file = r"D:\TB\Products\geox\repulibcation\publication_codes.txt"
 
-    print("检查共享盘 media\\geox：图片和视频（1:1 + 3:4）都已存在的商品跳过")
+    print("检查共享盘 media\\geox：图片、视频（1:1 + 3:4）和首页/详情页/合并图都已存在的商品跳过")
     pending_file = prepare_pending("geox", all_codes_file)
     if pending_file:
         process_images(pending_file)
@@ -82,6 +83,9 @@ def process_images(code_file_path):
     print("生成产品首页图片")
     convert_html_to_images(GEOX["HTML_DIR_FIRST_PAGE"], GEOX["HTML_IMAGE_FIRST_PAGE"],"",6)
     trim_sides_batch(GEOX["HTML_IMAGE_FIRST_PAGE"],GEOX["HTML_CUTTER_FIRST_PAGE"])
+
+    print("导出首页图、详情页图、合并图 → 共享盘 media\\geox\\first_page / description / merged")
+    export_page_images("geox")
 
     print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\geox\\image_1x1")
     export_1x1_images("geox")

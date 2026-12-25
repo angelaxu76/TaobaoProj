@@ -8,7 +8,10 @@ r"""
       （更早的无后缀 {编码}_video.mp4 顺便改名为 {编码}_video_1x1.mp4）
   D:\TB\Products\{品牌}\document\video_3x4\*_video_3x4.mp4 → media\{品牌}\video_3x4\
   上面两个视频目录里的 视频清单_*.xlsx                      → media\{品牌}\manifest\
-新位置已有同名同大小的文件跳过。默认先 DRY_RUN 只打印统计，确认后改 False 再跑。
+  品牌配置 HTML_CUTTER_FIRST_PAGE\*_First.png               → media\{品牌}\first_page\
+  品牌配置 HTML_CUTTER_DES\*_Details.png                    → media\{品牌}\description\
+  品牌配置 MERGED_DIR\*_merged.jpg                          → media\{品牌}\merged\
+新位置已有同名同大小的文件跳过；首页/详情页/合并图在新位置的版本更新时也跳过。默认先 DRY_RUN 只打印统计，确认后改 False 再跑。
 
 运行：python -m ops.creative.run_migrate_media
 """
@@ -17,7 +20,8 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
-from common.media.media_paths import manifest_dir, media_dir
+from common.media.media_paths import PAGE_SETS, manifest_dir, media_dir, page_dir
+from common.media.pages import PAGE_SOURCES
 from config import BRAND_CONFIG
 
 # ==== 参数 ====
@@ -58,8 +62,38 @@ def target(brand: str, f: Path, default_aspect: str) -> Path | None:
     return None
 
 
+def _transfer(f: Path, dst: Path) -> None:
+    if DRY_RUN:
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    (shutil.move if MOVE else shutil.copy2)(str(f), str(dst))
+
+
+def migrate_pages(brand: str, stat: Counter) -> None:
+    """首页图 / 详情页图 / 合并图。"""
+    for page, key in PAGE_SOURCES.items():
+        folder = BRAND_CONFIG[brand].get(key)
+        if not folder or not Path(folder).is_dir():
+            continue
+        tail = f"_{PAGE_SETS[page]}".lower()
+        for f in sorted(Path(folder).iterdir()):
+            if not f.is_file():
+                continue
+            if f.suffix.lower() not in IMAGE_EXTS or not f.stem.lower().endswith(tail):
+                stat["跳过(不认识)"] += 1
+                continue
+            dst = page_dir(brand, page) / f.name
+            if dst.exists() and (dst.stat().st_size == f.stat().st_size
+                                 or dst.stat().st_mtime >= f.stat().st_mtime):
+                stat["已存在"] += 1
+                continue
+            stat[page] += 1
+            _transfer(f, dst)
+
+
 def migrate_brand(brand: str) -> Counter:
     stat = Counter()
+    migrate_pages(brand, stat)
     for folder, aspect in old_dirs(brand):
         if not folder.is_dir():
             continue
@@ -74,10 +108,7 @@ def migrate_brand(brand: str) -> Counter:
                 stat["已存在"] += 1
                 continue
             stat[dst.parent.name] += 1
-            if DRY_RUN:
-                continue
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            (shutil.move if MOVE else shutil.copy2)(str(f), str(dst))
+            _transfer(f, dst)
     return stat
 
 

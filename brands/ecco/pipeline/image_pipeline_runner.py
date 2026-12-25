@@ -7,6 +7,7 @@ from helper.html.html_to_png_multithread import convert_html_to_images
 from helper.image.trim_sides_batch import trim_sides_batch
 from ops.image_rename.rename_by_shot_priority import rename_by_shot_priority
 from common.media.pending import prepare_pending
+from common.media.pages import export_page_images
 from ops.creative.run_generate_video import export_1x1_images, generate_3x4_for_codes_file, generate_videos_for_codes_file
 from ops.creative.run_collect_media import collect_media
 from brands.ecco.download_product_images_v2 import download_images_by_code_file
@@ -16,7 +17,7 @@ from config import ECCO
 def main():
     all_codes_file = r"D:\TB\Products\ecco\repulibcation\publication_codes.txt"
 
-    print("检查共享盘 media\\ecco：图片和视频（1:1 + 3:4）都已存在的商品跳过")
+    print("检查共享盘 media\\ecco：图片、视频（1:1 + 3:4）和首页/详情页/合并图都已存在的商品跳过")
     pending_file = prepare_pending("ecco", all_codes_file)
     if pending_file:
         process_images(pending_file)
@@ -58,6 +59,9 @@ def process_images(code_file_path):
     print("生成产品首页图片")
     convert_html_to_images(ECCO["HTML_DIR_FIRST_PAGE"], ECCO["HTML_IMAGE_FIRST_PAGE"],"",6)
     trim_sides_batch(ECCO["HTML_IMAGE_FIRST_PAGE"],ECCO["HTML_CUTTER_FIRST_PAGE"])
+
+    print("导出首页图、详情页图、合并图 → 共享盘 media\\ecco\\first_page / description / merged")
+    export_page_images("ecco")
 
     print("导出上传用的 1:1 图片（文件名带 _1x1）→ 共享盘 media\\ecco\\image_1x1")
     export_1x1_images("ecco")

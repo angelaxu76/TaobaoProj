@@ -129,6 +129,7 @@ PUBLICATION_EXCEL_DIR = GEI_EXPORT_BASE / "publication_excels"
 # 上传淘宝用的成品图片/视频（各品牌集中放共享盘，按 品牌/类型_画幅 平铺，不按商品分子目录）：
 #   media\<品牌>\image_1x1\{编码}__N_1x1.jpg     media\<品牌>\video_1x1\{编码}_video_1x1.mp4
 #   media\<品牌>\image_3x4\{编码}__N_3x4.jpg     media\<品牌>\video_3x4\{编码}_video_3x4.mp4
+#   media\<品牌>\first_page\{编码}_First.png   description\{编码}_Details.png   merged\{编码}_merged.jpg
 #   media\<品牌>\manifest\视频清单_*.xlsx          media\_upload\<批次>\   按编码列表汇总出来的上传包
 # 路径统一用 common/media/media_paths.py 取，不要自己拼。
 # 本机 E:\shared\GEI_SHARED\media，VM 内 \\vmware-host\Shared Folders\shared\media
