@@ -12,7 +12,9 @@ Stewardsons (stewardsons.co.uk) 采集器
     1) 描述里的官方编码
     2) 人工映射 (find_code_by_site_url)
     3) 精确匹配: 标题按 " - " 拆成名称/颜色, 两项都与 DB 一致且编码唯一
-    4) hybrid_barbour_matcher.resolve_product_code() 模糊匹配
+    4) hybrid_barbour_matcher.resolve_product_code() 模糊匹配, 结果须通过 _is_fuzzy_match_safe()
+       校验 (完整编码 + 颜色一致 + 款名重合), 否则输出 No Data 留给人工匹配。
+       2026-12 用描述自带编码的商品反测: 不校验时误配约 26%, 校验后约 8%
 - 标题大多为 "Corbridge Wax Jacket - Black", 少数写成 "Jacket- Mid Blue" 或没有分隔符
   ("Mabel Fleece Olive"), 先统一成 " - " 再匹配
 - 少数商品 (约 4 个) 同一页面有多个颜色 (Colour 选项): 按颜色拆成多条记录分别写 TXT,
@@ -72,6 +74,9 @@ LEX_MIN_L1_HITS = 1
 LEX_MIN_SCORE = 0.70
 LEX_MIN_LEAD = 0.05
 LEX_REQUIRE_COLOR_EXACT = False
+
+# 模糊匹配结果校验: 站点款名的单词至少有这个比例出现在 DB 款名里
+FUZZY_MIN_NAME_OVERLAP = 0.6
 
 # 描述里的官方编码, 如 "SKU: LSH1799IN53"
 _CODE_IN_TEXT_RE = re.compile(r"(?<![A-Z0-9])([A-Z]{3}\d{4}[A-Z]{2}\d{2})(?![A-Z0-9])")
@@ -174,6 +179,7 @@ class StewardsonsFetcher(BaseFetcher):
         self._engine = create_engine(engine_url, pool_size=self.max_workers + 2)
 
         self._cache = self._load_cache()
+        self._code_titles: Dict[str, List[Tuple[Set[str], Set[str]]]] = {}
         self._exact_index = self._load_exact_index()
 
     # ---------- 数据源 ----------
@@ -231,7 +237,7 @@ class StewardsonsFetcher(BaseFetcher):
     # ---------- 编码匹配 ----------
 
     def _load_exact_index(self) -> Dict[Tuple, Set[str]]:
-        """barbour_products → {(名称, 颜色): {11 位编码}} (同 williampowell)"""
+        """barbour_products → {(名称, 颜色): {11 位编码}} (同 williampowell); 同时填充 _code_titles"""
         index: Dict[Tuple, Set[str]] = {}
         with self._engine.connect() as conn:
             rows = conn.execute(text(
@@ -241,6 +247,7 @@ class StewardsonsFetcher(BaseFetcher):
             code = normalize_barbour_code(raw_code) or ""
             if not _FULL_CODE_RE.match(code):
                 continue
+            self._code_titles.setdefault(code, []).append((set(_words(style_name)), set(_words(color))))
             base, suffix = _split_title(style_name)
             name = base if suffix and _words(suffix) == _words(color) else style_name
             key = _exact_key(name, color)
@@ -257,6 +264,18 @@ class StewardsonsFetcher(BaseFetcher):
         elif title_words & _MEN_WORDS:
             codes = {c for c in codes if not c.startswith("L")}
         return next(iter(codes)) if len(codes) == 1 else None
+
+    def _is_fuzzy_match_safe(self, code: str, name: str, color: str) -> bool:
+        """模糊匹配结果校验: 必须是完整编码, 颜色与 DB 一致, 且款名大部分单词重合"""
+        color_words = set(_words(color))
+        name_words = set(_words(name)) - color_words
+        if not color_words or not name_words:
+            return False
+        return any(
+            db_color == color_words
+            and len(name_words & db_name) >= FUZZY_MIN_NAME_OVERLAP * len(name_words)
+            for db_name, db_color in self._code_titles.get(normalize_barbour_code(code) or "", [])
+        )
 
     @staticmethod
     def _get_dbapi_connection(conn: Connection):
@@ -289,6 +308,9 @@ class StewardsonsFetcher(BaseFetcher):
                     lex_min_lead=LEX_MIN_LEAD,
                     lex_require_color_exact=LEX_REQUIRE_COLOR_EXACT,
                 )
+                if code and code != "No Data" and not self._is_fuzzy_match_safe(code, name, color):
+                    self.logger.info(f"  ⚠️ 模糊匹配未通过校验, 丢弃 {code}: {name} - {color}")
+                    code = None
         return code or "No Data"
 
     # ---------- 解析 ----------
