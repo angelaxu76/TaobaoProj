@@ -35,6 +35,7 @@ PREF_EXPORT = "3"        # 出口享惠情况
 BRAND_TYPE = "4"         # 品牌类型
 WEAVE_METHOD = "机织"     # 织造方法（服装/裤子/帽子默认）
 DEFAULT_COMPOSITION = "100%棉"
+WEIGHT_KG = 0.8          # 单件重量（千克），所有类目共用
 
 # 品牌分类器的 style_zh 属于裤子的
 TROUSERS_STYLES = {"长裤", "牛仔裤", "短裤", "阔腿裤", "背带裤"}
@@ -59,7 +60,7 @@ def fetch_price(info: GoodsInfo) -> str:
 
 
 def _row(info: GoodsInfo, *, spec: str, main_component: str, unit: str, hscode: str, category: str,
-         declaration: str, uom1: str = None, qty1=1, uom2: str = "千克", qty2=1) -> dict:
+         declaration: str, uom1: str = None, qty1=1, uom2: str = "千克", qty2=WEIGHT_KG) -> dict:
     values = [
         info.goods_id, info.origin, spec, main_component, info.brand, PURPOSE, info.title_en,
         unit, "", fetch_price(info), hscode, category,
@@ -183,7 +184,7 @@ def build_shoes(info: GoodsInfo) -> dict:
     gender = info.gender if info.gender in ("女", "男") else ""
     return _row(info, spec="1双", main_component=SHOES_COMPOSITION, unit="双",
                 hscode=cfg.SHOES_HSCODE, category=cfg.SHOES_CATEGORY_BY_GENDER[gender],
-                declaration=declaration, uom1="千克", uom2="双")
+                declaration=declaration, uom1="千克", qty1=WEIGHT_KG, uom2="双", qty2=1)
 
 
 BUILDERS = {
