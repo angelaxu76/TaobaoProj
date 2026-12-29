@@ -118,8 +118,10 @@ def parse_ecco_sizes_and_stock(html):
             pass
 
     # B) relatedProduct.variants 兜底回填
-    m_rel_plain = re.search(r'"relatedProduct"\s*:\s*\{\s*"variants"\s*:\s*(\[[\s\S]*?\])', html)
-    m_rel_esc   = re.search(r'\\"relatedProduct\\":\s*\{\s*\\"variants\\":\s*(\[[\s\S]*?\])', html)
+    #    2026-12 官网改版：数组移到 relatedVariants（relatedProduct.variants 只剩引用字符串），
+    #    同时 variants[].availability 由 {channels:{results:[]}} 变成列表，A) 解析不到，库存以这里为准
+    m_rel_plain = re.search(r'(?:"relatedProduct"\s*:\s*\{\s*"variants"|"relatedVariants")\s*:\s*(\[[\s\S]*?\])', html)
+    m_rel_esc   = re.search(r'(?:\\"relatedProduct\\":\s*\{\s*\\"variants\\"|\\"relatedVariants\\"):\s*(\[[\s\S]*?\])', html)
     block_rel = None
     if m_rel_plain:
         block_rel = m_rel_plain.group(1)
