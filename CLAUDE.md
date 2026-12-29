@@ -174,7 +174,7 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 | `ops/blocklist/` | 发布黑名单（DB 表 `publish_blocklist`）：建表迁移、刷新折扣、导出/导入 Excel、手动加入/解除，索引见 `ops/blocklist/__init__.py` |
 | `ops/creative/run_generate_copy_excel.py` | 生成卖点1/卖点2/推荐理由/短标题/宝贝名称 → 审核 Excel + 每店一个淘宝素材导入文件（不入库），配置 `cfg/creative_config.py` |
 | `ops/creative/run_generate_video.py` | 商品图片（品牌 IMAGE_PROCESS 目录）→ 1:1 主图视频 + 视频清单（需 `pip install imageio-ffmpeg`）；鞋类 image_pipeline_runner 另调 `generate_3x4_for_codes_file()` 出 3:4 图片（裁剪在 `helper/image/crop_to_3x4.py`）和 3:4 视频；1:1 图由 `export_1x1_images()` 从 `image_process` 复制。7 个 image_pipeline_runner 改名后先导出图片到 `media\`，再生成 HTML，HTML 直接从 media 取图（`media_aspect="1x1"`，服装 `"3x4"`；没有图的商品不生成页面；不传则仍读 `IMAGE_PROCESS`，Barbour / M&S / REISS 用）。服装品牌（toast / arket / cos）的 `image_process` 是长方形图，1:1 图和 1:1 视频改用 `IMAGE_CUTTER` 方图（`export_1x1_images(brand, src=...)` / `generate_videos_for_codes_file(..., images=...)`），3:4 仍从 `image_process` 出。成品都输出到共享盘 `media\<品牌>\`，见下方「上传素材目录」 |
-| `ops/creative/run_collect_media.py` | 按商品编码列表（txt/xlsx，可不写品牌）把 `media\` 下的图片/视频汇总到 `media\_upload\<日期>_<批次>\`，附缺失清单 |
+| `ops/creative/run_collect_media.py` | 按商品编码列表（txt/xlsx，可不写品牌）把 `media\` 下的图片/视频汇总到 `media\_upload\<日期>_<批次>\`，图片（含页面图）在 `images\<类型>\`（复制到本机上传）、视频在 `videos\<类型>\`（虚拟机内程序上传），附缺失清单 |
 | `ops/creative/run_collect_videos_from_store_excel.py` | 按淘宝店铺导出 Excel（商品ID / 商家编码 / 宝贝标题，品牌从标题识别）把各品牌 1:1 视频平铺汇总到 `media\_upload\<日期时间>_<Excel名>_video_1x1\`，附视频汇总清单 |
 | `ops/creative/run_migrate_media.py` | 一次性：旧位置（`publication/image_1x1`、`document/video` 等）→ `media\`，默认 DRY_RUN |
 

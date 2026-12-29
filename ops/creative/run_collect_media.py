@@ -7,7 +7,9 @@ r"""
 没写品牌的编码：有 BRAND 就用 BRAND，否则在各品牌目录里找（找到多个品牌会提示，全部复制）。
 
 输出（OUTPUT_DIR 为 None 时）：media\_upload\{日期时间}_{BATCH_NAME}\
-  image_1x1\  image_3x4\  video_1x1\  video_3x4\  first_page\  description\  merged\   （按 SETS，文件名不变）
+  images\  image_1x1\  image_3x4\  first_page\  description\  merged\   图片，整个目录复制到本机上传
+  videos\  video_1x1\  video_3x4\                                       视频，在虚拟机里用程序上传
+  （按 SETS，文件名不变）
   汇总清单.xlsx    每个编码：品牌、各类文件数、缺什么
 
 运行：python -m ops.creative.run_collect_media
@@ -66,6 +68,11 @@ def read_entries(path: Path) -> list[tuple[str | None, str]]:
     return out
 
 
+def upload_subdir(set_name: str) -> str:
+    r"""上传包里的一级目录：视频在虚拟机里用程序上传，图片（含页面图）复制到本机上传，两者分开放。"""
+    return "videos" if set_name.startswith("video") else "images"
+
+
 class MediaIndex:
     """每个 品牌/类型_画幅 目录只列一次。"""
 
@@ -112,10 +119,11 @@ def collect_media(codes_file, brand: str | None = None, batch_name: str = "",
         for b in brands:
             files = index.files(b, code)
             for s, fs in files.items():
+                dst = out_dir / upload_subdir(s) / s
                 if fs:
-                    (out_dir / s).mkdir(parents=True, exist_ok=True)
+                    dst.mkdir(parents=True, exist_ok=True)
                 for f in fs:
-                    shutil.copy2(f, out_dir / s / f.name)
+                    shutil.copy2(f, dst / f.name)
                 copied[s] += len(fs)
             missing = [s for s, fs in files.items() if not fs]
             rows.append({"品牌": b, "商品编码": code, **{s: len(fs) for s, fs in files.items()},
