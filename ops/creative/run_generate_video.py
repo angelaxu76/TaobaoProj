@@ -41,7 +41,7 @@ MUSIC: str | None = r"D:\music"       # 音乐文件太大不进 git，每台机
                                        # 背景音乐：文件夹 = 每个视频从里面挑一首（按商品编码固定，重做不变）；
                                        # 单个文件 = 全部用这首；None = 静音。请只放可商用的音乐
 LIMIT: int | None = None               # 每个品牌最多做几个，试跑填 3
-WORKERS = 8                            # 同时渲染几个（本机 32 核；每个约占 1~2 核）
+WORKERS = 8                            # 最多同时渲染几个；内存不够时自动减少（见 creative/video/service.py 的 _fit_workers）
 OVERWRITE = False                      # True = 已有视频也重做（改了文案/时长后用）
 STORES: list[str] | None = None        # 清单里列哪些店的淘宝商品ID；None = 全部启用的店铺
 ZOOM_3X4 = 0.04                        # 3:4 视频推近幅度：图片已裁到只剩 2.5% 边，再大会切到鞋头/鞋跟

@@ -9,7 +9,9 @@
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +20,9 @@ import imageio_ffmpeg
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+
+# 单个 ffmpeg 的编码线程数。不限制时 x264 按 CPU 核数开线程，16 核下一个进程就占 800MB 以上内存
+FFMPEG_THREADS = 4
 
 # 淘宝主图视频投稿要求：画幅 16:9 / 1:1 / 3:4，时长 5 秒 ~ 1 分钟，大小 ≤ 1.5G（15 秒 1080p 约 10MB，不会超）
 ASPECTS = {"16:9": (16, 9), "1:1": (1, 1), "3:4": (3, 4)}
@@ -140,8 +145,20 @@ def assign_captions(texts: list[str], n_images: int) -> list[str]:
 
 
 def render_video(images: list[Path], texts: list[str], out_path: Path, style: VideoStyle | None = None) -> Path:
-    """texts: [短标题, 卖点1, 卖点2, 推荐理由]，第一个按标题字号显示。"""
-    style = style or VideoStyle()
+    """texts: [短标题, 卖点1, 卖点2, 推荐理由]，第一个按标题字号显示。
+    先在本机临时目录渲染，成功后再复制到 out_path（通常是共享盘），共享盘上不会留下半成品。"""
+    out_path = Path(out_path)
+    with tempfile.TemporaryDirectory(prefix="video_", ignore_cleanup_errors=True) as tmp_dir:
+        local = Path(tmp_dir) / "video.mp4"
+        _render_to(images, texts, local, style or VideoStyle())
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        part = out_path.with_suffix(".part.mp4")       # 复制完再改名，中断时不会被当成已完成的视频
+        shutil.copyfile(local, part)
+        part.replace(out_path)
+    return out_path
+
+
+def _render_to(images: list[Path], texts: list[str], out_file: Path, style: VideoStyle) -> None:
     images = images[:style.max_images]
     if not images:
         raise ValueError("没有图片")
@@ -155,9 +172,6 @@ def render_video(images: list[Path], texts: list[str], out_path: Path, style: Vi
     caps_text = assign_captions(texts, n)
     caps = {t: _caption(t, style, title=(t == texts[0])) for t in set(caps_text) if t}
 
-    out_path = Path(out_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = out_path.with_suffix(".part.mp4")
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     audio = (["-ss", f"{style.music_start:.2f}", "-stream_loop", "-1", "-i", str(style.music)] if style.music
              else ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=44100"])
@@ -166,8 +180,8 @@ def render_video(images: list[Path], texts: list[str], out_path: Path, style: Vi
     cmd = [ffmpeg, "-y", "-loglevel", "error",
            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "-",
            *audio, "-map", "0:v", "-map", "1:a", *afilter,
-           "-c:v", "libx264", "-preset", "medium", "-crf", str(style.crf), "-pix_fmt", "yuv420p",
-           "-c:a", "aac", "-b:a", "128k", "-t", f"{style.duration:.2f}", "-movflags", "+faststart", str(tmp)]
+           "-c:v", "libx264", "-threads", str(FFMPEG_THREADS), "-preset", "medium", "-crf", str(style.crf), "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "128k", "-t", f"{style.duration:.2f}", "-movflags", "+faststart", str(out_file)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         for f in range(frames_total):
@@ -193,9 +207,12 @@ def render_video(images: list[Path], texts: list[str], out_path: Path, style: Vi
         err = proc.stderr.read().decode("utf-8", "ignore")
         if proc.wait() != 0:
             raise RuntimeError(f"ffmpeg 失败：{err.strip()[-300:]}")
-    except Exception:
+    except OSError as e:                 # 写管道失败 = ffmpeg 中途退出，报它自己的错误信息而不是 Invalid argument
         proc.kill()
-        tmp.unlink(missing_ok=True)
-        raise
-    tmp.replace(out_path)
-    return out_path
+        err = proc.stderr.read().decode("utf-8", "ignore").strip()
+        raise RuntimeError(f"ffmpeg 中途退出：{err[-300:] or e}") from e
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()                      # 等它真正退出，释放输出文件
+        proc.stderr.close()

@@ -2,7 +2,10 @@
 """批量生成主图视频：图片目录里的商品 → 取文案 → 渲染（多进程）→ 视频清单 Excel。"""
 from __future__ import annotations
 
+import ctypes
 import hashlib
+import os
+import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
 from datetime import datetime
@@ -20,6 +23,54 @@ from creative.video.images import image_dir, scan_images
 from creative.video.render import VideoStyle, list_music, media_duration, render_video
 
 CAPTION_FIELDS = ["short_title", "selling_point_1", "selling_point_2", "recommend_reason"]
+
+
+MEM_PER_JOB_GB = 1.0      # 同时渲染时每个视频预留的内存（Python + ffmpeg，3:4 实测峰值再留余量）
+MEM_RESERVE_GB = 1.0      # 留给系统和其它程序
+
+
+def _available_memory_gb() -> float | None:
+    """还能申请多少内存（物理内存 + 页面文件，取可提交量）；非 Windows 或读取失败返回 None。"""
+    if sys.platform != "win32":
+        return None
+
+    class MemoryStatusEx(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong)] + [
+            (n, ctypes.c_ulonglong) for n in ("ullTotalPhys", "ullAvailPhys", "ullTotalPageFile", "ullAvailPageFile",
+                                              "ullTotalVirtual", "ullAvailVirtual", "ullAvailExtendedVirtual")]
+    st = MemoryStatusEx(dwLength=ctypes.sizeof(MemoryStatusEx))
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+        return None
+    return min(st.ullAvailPhys, st.ullAvailPageFile) / 1024 ** 3
+
+
+def _fit_workers(workers: int) -> int:
+    """workers 是上限，内存不够时自动减少（至少 1 个）。"""
+    free = _available_memory_gb()
+    if free is None:
+        return max(1, workers)
+    n = max(1, min(workers, int((free - MEM_RESERVE_GB) / MEM_PER_JOB_GB)))
+    if n < workers:
+        print(f"🧠 可用内存 {free:.1f}GB，同时渲染数从 {workers} 降为 {n}")
+    return n
+
+
+def _render_batch(jobs: list, workers: int) -> dict[Path, str]:
+    """多进程渲染，返回 {失败的视频: 原因}。"""
+    # 子进程继承：numpy 的 OpenBLAS 默认按 CPU 核数预留内存（16 核约 480MB/进程），渲染用不到
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+    failed = {}
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        futs = {pool.submit(_render_one, j): j[2] for j in jobs}
+        for i, fut in enumerate(as_completed(futs), 1):
+            try:
+                fut.result()
+            except Exception as e:
+                failed[futs[fut]] = str(e) or type(e).__name__
+                print(f"❌ {futs[fut].name} 失败：{failed[futs[fut]]}")
+            if i % 10 == 0 or i == len(jobs):
+                print(f"   … {i}/{len(jobs)}")
+    return failed
 
 
 def _render_one(args):
@@ -134,18 +185,13 @@ def make_videos(brands: list[str], out_root: Path | None = None, codes: list[str
     if not records:
         print("⚠️ 没有可生成的视频")
         return []
+    if jobs:
+        workers = _fit_workers(workers)
     print(f"🎬 共 {len(records)} 个商品，需渲染 {len(jobs)} 个（已存在的跳过，约 {len(jobs) * 17 / max(workers, 1) / 60:.0f} 分钟）")
-    failed = {}
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        futs = {pool.submit(_render_one, j): j[2] for j in jobs}
-        for i, fut in enumerate(as_completed(futs), 1):
-            try:
-                fut.result()
-            except Exception as e:
-                failed[futs[fut]] = str(e)
-                print(f"❌ {futs[fut].name} 失败：{e}")
-            if i % 10 == 0 or i == len(jobs):
-                print(f"   … {i}/{len(jobs)}")
+    failed = _render_batch(jobs, workers) if jobs else {}
+    if failed:
+        print(f"🔁 {len(failed)} 个失败，逐个重试一次")
+        failed = _render_batch([j for j in jobs if j[2] in failed], 1)
 
     store_items = build_store_items([rec[0] for rec in records], stores)
     rows = [{
