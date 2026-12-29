@@ -41,6 +41,8 @@ BRAND_MAP  = {
     "clarks": "clarks其乐",
     "ecco": "ecco爱步",
     "geox": "geox健乐士",
+    "birkenstock": "birkenstock勃肯",
+    "scarpa": "scarpa思卡帕",
     "barbour": "Barbour",
     "toast": "TOAST",
 }

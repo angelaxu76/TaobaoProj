@@ -8,7 +8,7 @@
 - 生成淘宝/精雅渠道所需的上架 Excel、价格 Excel、菜鸟绑货 Excel
 - 生成商品详情 HTML 页面、淘宝标题
 
-运营品牌：Barbour、Camper、Clarks（精雅渠道）、ECCO、GEOX、Birkenstock、REISS、Marks & Spencer
+运营品牌：Barbour、Camper、Clarks（精雅渠道）、ECCO、GEOX、Birkenstock、SCARPA、REISS、Marks & Spencer
 
 ---
 
@@ -20,12 +20,14 @@ TaobaoProj/
 ├── config.py       配置统一入口，从 cfg/ 聚合再导出
 ├── brands/         各品牌专属逻辑（抓取、数据库、发布流水线）
 │   ├── barbour/
+│   ├── birkenstock/   （旧脚本在 legacy/）
 │   ├── camper/
 │   ├── clarks/
 │   ├── ecco/
 │   ├── geox/
 │   ├── marksandspencer/
-│   └── reiss/
+│   ├── reiss/
+│   └── scarpa/
 ├── cainiao/        菜鸟仓储绑货、货品更新、HS Code Excel 生成（常用，从 channels/jingya/ 移出）
 │   └── hscode/     海关备案：brands/（品牌层，取数据+判断类目）→ categories.py（类目层，与品牌无关）；
 │                   海关编码/商品类目统一在 cainiao/hscode_config.py；入口 run_hscode_from_order_pipeline.py
@@ -70,6 +72,7 @@ common/
 │   └── export_discount_price.py    export_discount_excel()
 ├── product/        商品属性处理（类别/分类/尺码）
 │   ├── category_utils.py   infer_style_category() — 从编码前缀推断类别
+│   ├── shoe_style.py       birkenstock / scarpa 的 Style Category → 标题鞋型 + 发布类目（按官网类目，不扫全文）
 │   ├── classifier.py       SHOE_KEYWORDS 等关键词分类器
 │   ├── size_normalizer.py  尺码归一化
 │   └── size_utils.py       clean_size_for_barbour()
@@ -165,7 +168,7 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 | `ops/stock/run_zero_stock_offline.py` | 将指定商品编码的库存设为 0（下架） |
 | `ops/stock/run_clean_low_stock.py` | 清理低库存商品 |
 | `ops/pricing/run_taobao_profit_report.py` | 淘宝一口价利润率/倒挂检查（唯一在用版本），每品牌一个 Excel：利润率 / 倒挂需调价 / 高利润，参数在文件顶部；旧版检查脚本在 `ops/pricing/legacy/` |
-| `ops/run_all_jingya_listing.py` | 鞋类品牌（clarks / camper / ecco / geox）上架流水线顺序执行 |
+| `ops/run_all_jingya_listing.py` | 鞋类品牌（clarks / camper / ecco / geox；birkenstock / scarpa 正式上架时在 `BRANDS_TO_RUN` 取消注释）上架流水线顺序执行 |
 | `ops/run_all_jingya_listing_apparel.py` | 服装品牌（toast / arket / cos / marksandspencer）上架流水线顺序执行；与鞋类、Barbour 三个入口互不包含 |
 | `ops/barbour/` | Barbour 上架流水线入口：单机全跑 / 双机主机 `_main` / 双机副机 `_worker` / 只重算导出 `run_export_only.py`，索引见 `ops/barbour/__init__.py` |
 | `ops/blocklist/` | 发布黑名单（DB 表 `publish_blocklist`）：建表迁移、刷新折扣、导出/导入 Excel、手动加入/解除，索引见 `ops/blocklist/__init__.py` |
@@ -175,7 +178,7 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 | `ops/creative/run_collect_videos_from_store_excel.py` | 按淘宝店铺导出 Excel（商品ID / 商家编码 / 宝贝标题，品牌从标题识别）把各品牌 1:1 视频平铺汇总到 `media\_upload\<日期时间>_<Excel名>_video_1x1\`，附视频汇总清单 |
 | `ops/creative/run_migrate_media.py` | 一次性：旧位置（`publication/image_1x1`、`document/video` 等）→ `media\`，默认 DRY_RUN |
 
-**跳过已有素材**（clarks / camper / ecco / geox / toast 的 `image_pipeline_runner.py`；toast 仅在开着 `RUN_1_DOWNLOAD` 时检查）：`common/media/pending.py` 的 `prepare_pending(brand, code_file)` 先查 `media\`，1:1/3:4 图片、视频和页面图（first_page / description / merged）七类齐全的商品跳过，其余写入 `publication_codes_pending.txt` 再处理；最后 `collect_media()` 按完整编码列表汇总到 `media\_upload\<日期>_<品牌>\`。跳过的商品不会生成详情页/首页图（toast 还包括尺码表图）。
+**跳过已有素材**（clarks / camper / ecco / geox / birkenstock / scarpa / toast 的 `image_pipeline_runner.py`；toast 仅在开着 `RUN_1_DOWNLOAD` 时检查）：`common/media/pending.py` 的 `prepare_pending(brand, code_file)` 先查 `media\`，1:1/3:4 图片、视频和页面图（first_page / description / merged）七类齐全的商品跳过，其余写入 `publication_codes_pending.txt` 再处理；最后 `collect_media()` 按完整编码列表汇总到 `media\_upload\<日期>_<品牌>\`。跳过的商品不会生成详情页/首页图（toast 还包括尺码表图）。
 
 **上传素材目录**：`MEDIA_BASE`（`cfg/paths.py`，本机 `E:\shared\GEI_SHARED\media`，VM 内走共享盘），按 品牌 / 类型_画幅 平铺：
 `media\<品牌>\image_1x1\{code}__N_1x1.jpg`、`image_3x4\{code}__N_3x4.jpg`、`video_1x1\{code}_video_1x1.mp4`、`video_3x4\{code}_video_3x4.mp4`、`first_page\{code}_First.png`、`description\{code}_Details.png`、`merged\{code}_merged.jpg`、`manifest\视频清单_*.xlsx`。
@@ -211,7 +214,9 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 - Python 3.13，Windows 11，ChromeDriver 路径：`D:\chromedriver\chromedriver.exe`
 - 汇率固定在 `cfg/settings.py`（EXCHANGE_RATE = 9.7），不要硬编码
 - `_legacy/` 和 `*/legacy/` 目录内的脚本**不维护**，只做参考
-- 品牌 key 统一小写：`"barbour"`, `"camper"`, `"clarks"`, `"ecco"`, `"geox"`
+- 品牌 key 统一小写：`"barbour"`, `"camper"`, `"clarks"`, `"ecco"`, `"geox"`, `"birkenstock"`, `"scarpa"`
+- Birkenstock 标准宽 / 窄宽是两个独立货号（各一个 TXT），官网商品页默认显示的是两种宽度合并后的库存，必须带宽度参数抓；SCARPA 货号只在详情页有，缓存在 `document\product_code_cache.json`
+- 海关备案的原产国按品牌配置在 `cainiao/hscode_config.py` 的 `ORIGIN_BY_BRAND`，没配置的用 `DEFAULT_ORIGIN`（越南）
 - 所有 TXT 商品文件编码为 UTF-8
 - 新增业务脚本优先放 `channels/jingya/` 对应子目录或 `ops/`，不放 `helper/`
 - 鲸芽导出 Excel 统一放 `JINGYA_EXPORT_DIR`（本机 `E:\shared\GEI_SHARED\jingya_export`），文件名 `<品牌>_jingya_export*.xlsx`；查找统一用 `channels/jingya/ingest/jingya_export_file.py` 的 `find_jingya_export_file(brand)`（找不到时回退旧的按品牌子目录 GEI*.xlsx）

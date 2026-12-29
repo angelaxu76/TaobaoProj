@@ -8,6 +8,9 @@ BRAND_JOBS = [
     {"brand": "clarks",  "stock_threshold": 7},
     {"brand": "ecco",    "stock_threshold": 7},
     {"brand": "camper",  "stock_threshold": 8},
+    # 建表并导入数据后取消注释
+    # {"brand": "birkenstock", "stock_threshold": 7},
+    # {"brand": "scarpa",      "stock_threshold": 7},
     # 帽子/围巾/包等均码商品只在无货时导出
     {"brand": "barbour", "stock_threshold": 7, "one_size_prefixes": ONE_SIZE_PREFIXES},
 ]

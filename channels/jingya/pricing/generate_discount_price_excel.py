@@ -3,7 +3,7 @@ import openpyxl
 import psycopg2
 import math
 from pathlib import Path
-from config import CLARKS, ECCO, GEOX, CAMPER,BRAND_CONFIG
+from config import CLARKS, ECCO, GEOX, CAMPER, BIRKENSTOCK, SCARPA, BRAND_CONFIG
 from common.pricing.price_utils import calculate_discount_price_from_float
 
 
@@ -96,6 +96,8 @@ def export_store_discount_price(brand: str, store_name: str):
         "ecco": ECCO,
         "geox": GEOX,
         "camper": CAMPER,
+        "birkenstock": BIRKENSTOCK,
+        "scarpa": SCARPA,
     }
 
     config = BRAND_CONFIGS.get(brand.lower())

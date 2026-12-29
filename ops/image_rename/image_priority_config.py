@@ -90,6 +90,19 @@ IMAGE_PRIORITY_CONFIG = {
         # 上传 R2 / AI 视角旋转依赖固定 6 槽位 + 单下划线命名，见文件头注释）
         "IMAGE_CUTTER_RENAME_ORDER": [0, 10, 30, 50, 60, 40],
     },
+    "birkenstock": {
+        # 官网图片名 {货号}_{视角}.jpg，主图没有视角后缀，下载时存成 main
+        "IMAGE_RENAME_PRIORITY": ["pair", "main", "side", "top", "detail", "sole"],
+        "IMAGE_FIRST_PRIORITY": [1, 2, 3, 4],
+        # 详情页优先用第二张，避免和首页撞图
+        "IMAGE_DES_PRIORITY": [2, 1, 3, 4],
+    },
+    "scarpa": {
+        # 下载脚本按官网展示顺序命名 {code}_1/_2/...（第 1 张是侧面主图）
+        "IMAGE_RENAME_PRIORITY": [str(i) for i in range(1, 21)],
+        "IMAGE_FIRST_PRIORITY": [1, 2, 3, 4],
+        "IMAGE_DES_PRIORITY": [2, 1, 3, 4],
+    },
     "marksandspencer": {
         "IMAGE_RENAME_PRIORITY": ["front_1_faceswap", "front_2_faceswap"],
         # 原始后缀 front_1_faceswap/front_2_faceswap 对应 __1/__2

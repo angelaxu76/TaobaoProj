@@ -6,6 +6,7 @@ from common.utils.logger_utils import setup_logger
 
 # ✅ 新增：款式名提取策略（按品牌）
 from common.text.style_extractors import extract_style_name, strip_trademarks
+from common.product.shoe_style import real_upper_material, site_shoe_style
 
 from cfg.taobao_title_keyword_config import (
     COLOR_MAP, COLOR_KEYWORDS, COLOR_GUESS,
@@ -270,6 +271,20 @@ def enforce_60_bytes_title(
 
     return base_title
 
+def _fit_core_parts(available: int, style_name: str, color_cn: str, material_cn: str) -> tuple[str, str, str]:
+    """核心词超长时依次舍弃 颜色 → 材质 → 款名末尾的词，避免标题被从尾部截断、货号缺位。"""
+    def too_long() -> bool:
+        return get_byte_length(style_name + color_cn + material_cn) > available
+
+    if too_long():
+        color_cn = ""
+    if too_long():
+        material_cn = ""
+    while too_long() and " " in style_name:
+        style_name = re.sub(r"\s+\S+?(窄版)?$", r"\1", style_name)
+    return style_name, color_cn, material_cn
+
+
 # =========================
 # 主函数
 # =========================
@@ -308,9 +323,19 @@ def generate_taobao_title(product_code: str, content: str, brand_key: str) -> di
         shoe_type_str = "".join(shoe_types) if shoe_types else "休闲鞋"
 
         material_cn = kw.get("material", "")
+
+        # birkenstock / scarpa：鞋型用官网类目，材质只看鞋面，不扫全文
+        site_style = site_shoe_style(bk, content)
+        if site_style:
+            shoe_type_str = site_style.title_cn
+            material_cn = match_first_from_map(real_upper_material(content), MATERIAL_CANON_MAP)
         features_str = "".join(kw.get("features") or [])
 
         wool_cn = detect_wool_keyword(title_en, content)
+        if site_style:
+            style_name, color_cn, material_cn = _fit_core_parts(
+                60 - get_byte_length(brand_full + gender_str + wool_cn + shoe_type_str + product_code[:7]) - 1,
+                style_name, color_cn, material_cn)
         if wool_cn:
             logger.info(f"WOOL | code={product_code} | wool={wool_cn}")
 

@@ -195,6 +195,12 @@ def strategy_discount_priority(o, d, brand):
     # 其余情况（d==0 抓取失败、d==o 无折扣、d>o 数据异常）均用原价 × 折扣率
     return o * ratio
 
+
+def strategy_original_price(o, d, brand):
+    """不看官网折扣，一律 原价 × 品牌折扣率；原价缺失时才用折扣价。"""
+    o, d = _to_float(o), _to_float(d)
+    return (o if o > 0 else d) * float(BRAND_DISCOUNT.get(str(brand).lower(), 1.0))
+
 # =========================
 # v2 新增：阶梯折扣价计算
 # =========================
@@ -341,6 +347,7 @@ STRATEGY_MAP = {
     "min_price_times_ratio": strategy_min_price_times_ratio,
     "discount_or_original_ratio": strategy_discount_or_original_ratio,
     "discount_priority": strategy_discount_priority,
+    "original_price": strategy_original_price,
     "ladder_clawback_ratio": strategy_ladder_clawback_ratio,
 
     # v2 wrapper（先阶梯抬价，再走 v1）

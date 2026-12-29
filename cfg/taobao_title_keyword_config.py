@@ -175,6 +175,8 @@ BRAND_SHORT_CODE_RULE = {
     "ecco": {"mode": "ecco_6", "enable": True},
     "camper": {"mode": "style", "enable": True},
     "clarks": {"mode": "style", "enable": True},
+    "birkenstock": {"mode": "style", "enable": True},
+    "scarpa": {"mode": "style", "enable": True},
     "default": {"mode": "style", "enable": False},
 }
 

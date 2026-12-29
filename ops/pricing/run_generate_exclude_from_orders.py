@@ -46,6 +46,10 @@ def _detect_brand(name: str) -> str:
         return "clarks"
     if "geox" in lower:
         return "geox"
+    if "birkenstock" in lower:
+        return "birkenstock"
+    if "scarpa" in lower:
+        return "scarpa"
     if "barbour" in lower:
         return "barbour"
     if "reiss" in lower:

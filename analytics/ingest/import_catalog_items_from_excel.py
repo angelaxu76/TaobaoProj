@@ -37,6 +37,8 @@ BRAND_KEY_MAP = {
     "camper": "camper",
     "ecco": "ecco",
     "geox": "geox",
+    "birkenstock": "birkenstock",
+    "scarpa": "scarpa",
     "barbour": "barbour",
 }
 

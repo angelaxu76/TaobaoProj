@@ -22,7 +22,7 @@ import psycopg2
 from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 from common.text.wool_keyword import detect_wool_keyword, ensure_wool_in_title
 
-SHOE_BRANDS = {"camper", "clarks", "ecco", "geox"}
+SHOE_BRANDS = {"camper", "clarks", "ecco", "geox", "birkenstock", "scarpa"}
 BARBOUR_BRANDS = {"barbour"}
 APPAREL_BRANDS = {"toast", "arket", "cos"}
 

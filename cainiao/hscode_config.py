@@ -1,9 +1,29 @@
 # -*- coding: utf-8 -*-
 """
-海关备案按类目的统一配置 —— 海关编码（HSCODE）和商品类目只在这里改，所有品牌通用。
+海关备案统一配置 —— 各品牌原产国、各类目海关编码（HSCODE）和商品类目都只在这里改。
 
 使用方：cainiao/hscode/categories.py（类目层，每个类目一个生成函数）
 """
+
+# ---------- 原产国（按品牌，写法须与菜鸟"国别列表"一致） ----------
+DEFAULT_ORIGIN = "越南"      # 没有单独配置的品牌 / 类目都用它
+# 值可以是一个国家，也可以按类目区分 {类目: 国家}，未列出的类目用 DEFAULT_ORIGIN
+ORIGIN_BY_BRAND: dict[str, str | dict[str, str]] = {
+    "barbour": {"服装": "摩尔多瓦", "裤子": "摩尔多瓦"},
+    "toast": "越南",
+    "camper": "越南",
+    "clarks": "越南",
+    "geox": "越南",
+    "ecco": "越南",
+    "birkenstock": "越南",   # 暂按默认；官网商品页写的是 Made in Germany（多数）/ Portugal（少数）
+    "scarpa": "越南",        # 暂按默认；官网没有写产地
+}
+
+
+def origin_for(brand: str, category: str) -> str:
+    value = ORIGIN_BY_BRAND.get((brand or "").lower(), DEFAULT_ORIGIN)
+    return value.get(category, DEFAULT_ORIGIN) if isinstance(value, dict) else value
+
 
 # ---------- 服装（上衣/外套等，按性别） ----------
 APPAREL_HSCODE_BY_GENDER = {

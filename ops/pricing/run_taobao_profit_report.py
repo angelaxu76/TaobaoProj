@@ -33,6 +33,8 @@ BRANDS = [
     "clarks",
     "ecco",
     "barbour",
+    # "birkenstock",   # 建表并导入数据后取消注释
+    # "scarpa",
 ]
 
 # ========== 执行 ==========

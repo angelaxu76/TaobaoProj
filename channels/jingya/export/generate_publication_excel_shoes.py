@@ -3,10 +3,12 @@ import re
 import shutil
 import pandas as pd
 from sqlalchemy import create_engine
-from config import BRAND_CONFIG, SETTINGS, EXCHANGE_RATE
+from config import BRAND_CONFIG, BRAND_STRATEGY, SETTINGS, EXCHANGE_RATE
+from channels.jingya.pricing.brand_price_rules import compute_brand_base_price
 from common.pricing.price_utils import calculate_jingya_prices
 from common.text.generate_taobao_title_v1 import generate_taobao_title
 from common.product.category_utils import infer_shoe_publish_category
+from common.product.shoe_style import real_upper_material, site_shoe_style, txt_field
 from common.publication.publish_blocklist import load_publish_blocklist, filter_blocked_codes
 from common.publication.publication_output import prepare_publication_excel_dir
 from common.publication.season_utils import get_next_season_label
@@ -120,6 +122,23 @@ def extract_field(name, content):
     pattern = re.compile(rf"{name}\s*[:：]\s*(.+)", re.IGNORECASE)
     match = pattern.search(content)
     return match.group(1).strip() if match else ""
+
+_LEATHER_RE = re.compile(r"leather|suede|nubuck", re.IGNORECASE)
+_TEXTILE_RE = re.compile(r"textile|fabric|mesh|knit|canvas|felt|wool|polyester|nylon", re.IGNORECASE)
+
+
+def site_materials(content: str) -> tuple[str, str, str]:
+    """(鞋面材质, 内里材质, HSCODE)。识别不出（如 Birko-Flor 合成革、EVA）材质留空，由运营填写。"""
+    def kind(text: str) -> str:
+        return "皮" if _LEATHER_RE.search(text) else "织物" if _TEXTILE_RE.search(text) else ""
+
+    upper = kind(real_upper_material(content))
+    lining = kind(" ".join(p for p in txt_field(content, "Feature").split("|") if "lining" in p.lower()))
+    return (
+        {"皮": "牛皮革", "织物": "织物"}.get(upper, ""),
+        {"皮": "头层牛皮", "织物": "织物"}.get(lining, ""),
+        "6403990090" if upper == "皮" else "6405200090",
+    )
 
 def get_category_v2(title: str, content: str, heel_height: str) -> str:
     return infer_shoe_publish_category(title, content)
@@ -282,6 +301,8 @@ def generate_publication_excels(brand: str):
 
         # 如果有有效价格，取最小的那个，否则为0
         final_price = min(valid_prices) if valid_prices else 0
+        if BRAND_STRATEGY.get(brand) == "original_price":   # 不跟随官网折扣的品牌，和价格 Excel 保持一致
+            final_price = compute_brand_base_price(brand, original, discount)
 
         try:
             _, rmb_price = calculate_jingya_prices(final_price, delivery_cost=7, exchange_rate=EXCHANGE_RATE)
@@ -296,6 +317,11 @@ def generate_publication_excels(brand: str):
 
         hscode = "6403990090" if 'upper' in content.lower() and 'leather' in upper_info else "6405200090"
 
+        # birkenstock / scarpa：类目用官网类目，鞋面材质和税号只看 Product Material，内里只认写明 lining 的那一条
+        site_style = site_shoe_style(brand, content)
+        if site_style:
+            upper_material, lining_material, hscode = site_materials(content)
+
         match = re.search(r'Height[:：]?\s*(\d+\.?\d*)', content)
         if match:
             height = float(match.group(1))
@@ -304,7 +330,7 @@ def generate_publication_excels(brand: str):
             heel_height = ""
 
         gender = gender_map.get(code_clean, "男款")
-        category = get_category_v2(title_en, content, heel_height)
+        category = site_style.publish_category if site_style else get_category_v2(title_en, content, heel_height)
 
         boot_attrs = build_boot_attrs(gender, upper_material, heel_height) if category == "靴子" else None
         if boot_attrs is not None:

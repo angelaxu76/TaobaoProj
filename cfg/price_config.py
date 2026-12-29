@@ -24,6 +24,7 @@ DEFAULT_RETAIL_MARGIN  = 1.35   # 零售价加成（淘宝店铺价 = 未税价 
 #   min_price_times_ratio           取 min(原价, 折扣价) × 折扣率（最激进压价）
 #   discount_or_original_ratio      折扣价 vs (原价 × 折扣率) 取低（平衡）
 #   discount_priority               有折扣价就直接用，否则原价 × 折扣率（尊重官网折扣）
+#   original_price                  不看官网折扣，一律原价 × 折扣率
 #   ladder_wrap_min_price_times_ratio       阶梯抬价后再走 min_price 策略
 #   ladder_wrap_discount_or_original_ratio  阶梯抬价后再走 discount_or_original 策略
 #   ladder_wrap_discount_priority           阶梯抬价后再走 discount_priority 策略
@@ -49,6 +50,10 @@ BRAND_STRATEGY = {
     # "clarks": "ladder_wrap_discount_priority",  # 阶梯见 discount_ladder_config_v2.BRAND_DISCOUNT_LADDER["clarks"]
 
     "clarks": "discount_priority",  
+
+    # 新品牌先按没有折扣定价（官网打折也用原价）；要跟随官网折扣时改成 "discount_priority"
+    "birkenstock": "original_price",
+    "scarpa":      "original_price",
 }
 
 
@@ -59,6 +64,8 @@ BRAND_DISCOUNT = {
     "ecco":   0.85,   # ~85折（部分策略下生效）
     "geox":   1.00,
     "clarks": 1.00,
+    "birkenstock": 1.00,
+    "scarpa": 1.00,
     "barbour": 1.00,
     "toast":  1.00,   # 暂无品牌折扣，按默认价格
     "arket":  1.00,   # 暂无品牌折扣，按默认价格

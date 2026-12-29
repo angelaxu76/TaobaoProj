@@ -4,7 +4,7 @@
 
   品牌层 brands/*.py（每个品牌一个，只负责"取数据 + 判断类目"）
       按 货品ID 连库取商品信息 → 统一的 GoodsInfo（货号/英文名/性别/商品类型/成分/GTIN…）
-      + 品牌属性：原产国、申报要素里的品牌名
+      + 品牌属性：申报要素里的品牌名；原产国在 cainiao/hscode_config.py 的 ORIGIN_BY_BRAND
 
   类目层 categories.py（与品牌无关，每个类目一个生成函数）
       服装 / 裤子 / 帽子 / 包 / 围巾 / 鞋

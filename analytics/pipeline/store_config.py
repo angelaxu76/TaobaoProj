@@ -34,6 +34,8 @@ BRAND_KEYWORDS: dict[str, list[str]] = {
     "camper":   ["camper", "看步"],
     "ecco":     ["ecco", "爱步"],
     "geox":     ["geox", "健乐士"],
+    "birkenstock": ["birkenstock", "勃肯"],
+    "scarpa":   ["scarpa", "思卡帕"],
     "barbour":  ["barbour"],
 }
 

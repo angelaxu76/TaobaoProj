@@ -2,6 +2,7 @@
 """品牌层基类：每个品牌实现 load_goods（取数据 + 判断商品类型），并声明品牌属性。"""
 
 from cainiao.hscode.goods import GoodsInfo
+from cainiao.hscode_config import origin_for
 
 
 class BrandAdapter:
@@ -14,9 +15,9 @@ class BrandAdapter:
         """按货品ID取商品信息。取不到货号等致命问题 raise ValueError。"""
         raise NotImplementedError
 
-    def origin(self, category: str) -> str:
-        """原产国（可按类目区分）"""
-        raise NotImplementedError
+    def origin(self, brand: str, category: str) -> str:
+        """原产国，配置见 cainiao/hscode_config.py 的 ORIGIN_BY_BRAND"""
+        return origin_for(brand, category)
 
     def brand_decl(self, brand: str, category: str) -> str:
         """申报要素里的品牌名"""

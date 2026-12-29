@@ -14,7 +14,7 @@ INPUT_SHEET_NAME = "file"
 
 # 输入文件名前缀，以及拆分结果的文件名结尾（查找输入文件时要排除）
 INPUT_FILE_PREFIX = "货品导出"
-SPLIT_OUTPUT_PATTERN = re.compile(r"_(camper|barbour|toast|ecco|clarks|geox|other)$")
+SPLIT_OUTPUT_PATTERN = re.compile(r"_(camper|barbour|toast|ecco|clarks|geox|birkenstock|scarpa|other)$")
 
 
 def _extract_code(product_name: str) -> str | None:
@@ -50,18 +50,22 @@ def _detect_brand(code: str) -> str:
     根据编码判断品牌：
       - 在 TOAST TXT 目录的编码清单里  → toast    （优先，最准确）
       其余按编码格式：
+      - 5位-3位-1~3位 纯数字三段式     → scarpa   (如 32708-350-19；Camper 的 16002-281 只有两段)
       - 含 '-'                      → camper   (如 K201636-002, 25WNTSK-002)
       - 3字母+4数字+2字母+2~3数字     → barbour  (如 MOL0726GN87, LBA0433BR71)
       - 5字母+2数字+4字母             → toast    (如 WTRWS14OLLE, LTRWW09CHAR)
         或 1数字+8字母                →          (如 6SWAISILV)
         注意：不能只看"前三位是字母"，TOAST 编码也是字母开头（WTR/LTR/WJK…），会被误判成 barbour
       - 11 位纯数字                  → ecco     (如 06956301378)
+      - 7  位纯数字                  → birkenstock (如 1031426)
       - 8  位纯数字                  → clarks   (如 26170510)
       - 16位字母数字、首字母开头        → geox     (如 U56MXB00022C1018, D654JF0TU11C1122)
       - 其他                         → other
     """
     if code.strip().upper() in _toast_codes():
         return "toast"
+    if re.fullmatch(r"\d{5}-\d{3}-\d{1,3}", code):
+        return "scarpa"
     if "-" in code:
         return "camper"
     if re.fullmatch(r"[A-Za-z]{3}\d{4}[A-Za-z]{2}\d{2,3}", code):
@@ -70,6 +74,8 @@ def _detect_brand(code: str) -> str:
         return "toast"
     if re.fullmatch(r"\d{11}", code):
         return "ecco"
+    if re.fullmatch(r"\d{7}", code):
+        return "birkenstock"
     if re.fullmatch(r"\d{8}", code):
         return "clarks"
     if re.fullmatch(r"[A-Za-z][A-Za-z0-9]{15}", code):

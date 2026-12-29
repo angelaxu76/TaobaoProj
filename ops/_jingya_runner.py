@@ -29,6 +29,8 @@ BRAND_SCRIPT_MAP = {
     "ecco":            ROOT_DIR / "brands" / "ecco"            / "pipeline" / "prepare_jingya_listing.py",
     "barbour":         ROOT_DIR / "brands" / "barbour"         / "pipeline" / "prepare_jingya_listing.py",
     "geox":            ROOT_DIR / "brands" / "geox"            / "pipeline" / "prepare_jingya_listing.py",
+    "birkenstock":     ROOT_DIR / "brands" / "birkenstock"     / "pipeline" / "prepare_jingya_listing.py",
+    "scarpa":          ROOT_DIR / "brands" / "scarpa"          / "pipeline" / "prepare_jingya_listing.py",
     "marksandspencer": ROOT_DIR / "brands" / "marksandspencer" / "pipeline" / "prepare_jingya_listing.py",
     "toast":           ROOT_DIR / "brands" / "toast"           / "pipeline" / "prepare_jingya_listing.py",
     "arket":           ROOT_DIR / "brands" / "arket"           / "pipeline" / "prepare_jingya_listing.py",

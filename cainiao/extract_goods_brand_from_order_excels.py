@@ -45,6 +45,10 @@ def detect_brand_from_name(name: str) -> str:
         return "barbour"
     if "toast" in lower:
         return "toast"
+    if "birkenstock" in lower:
+        return "birkenstock"
+    if "scarpa" in lower:
+        return "scarpa"
 
     return ""
 
@@ -74,6 +78,8 @@ BRAND_TABLES = {
     "ecco": "ecco_inventory",
     "clarks": "clarks_inventory",
     "geox": "geox_inventory",
+    "birkenstock": "birkenstock_inventory",
+    "scarpa": "scarpa_inventory",
     "barbour": "barbour_inventory",
     "toast": "toast_inventory",
 }

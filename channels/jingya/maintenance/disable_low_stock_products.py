@@ -1,5 +1,5 @@
 import psycopg2
-from config import CAMPER, CLARKS, ECCO, GEOX
+from config import BIRKENSTOCK, CAMPER, CLARKS, ECCO, GEOX, SCARPA
 
 # ✅ 品牌配置
 BRAND_MAP = {
@@ -7,6 +7,8 @@ BRAND_MAP = {
     "clarks": CLARKS,
     "ecco": ECCO,
     "geox": GEOX,
+    "birkenstock": BIRKENSTOCK,
+    "scarpa": SCARPA,
 }
 
 def disable_low_stock_products(brand_name: str, min_sizes: int = 2):

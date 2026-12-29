@@ -76,7 +76,7 @@ CLOTHING_RULES = [
     (r"jeans?", "牛仔裤"), (r"trousers?|chinos?|joggers?|leggings?|pants?", "长裤"), (r"shorts", "短裤"),
     (r"skirts?", "半身裙"), (r"jumpsuits?|dungarees?", "连体裤"), (r"swim\w*|bikinis?", "泳装"),
 ]
-SHOE_BRANDS = {"camper", "clarks", "ecco", "geox", "birkenstock"}
+SHOE_BRANDS = {"camper", "clarks", "ecco", "geox", "birkenstock", "scarpa"}
 
 # Barbour 标题识别不出时，按编码第 2~3 位判断（MWX → WX）
 BARBOUR_PREFIX_CATEGORY = {
@@ -88,7 +88,7 @@ BARBOUR_PREFIX_CATEGORY = {
 
 # 这些词被系列名提取误当成系列名时丢弃（颜色、性别、泛词）
 SERIES_STOP_WORDS = {
-    "系列", "camper", "clarks", "ecco", "geox", "barbour", "womens", "mens", "women", "men", "ladies", "the",
+    "系列", "camper", "clarks", "ecco", "geox", "birkenstock", "scarpa", "barbour", "womens", "mens", "women", "men", "ladies", "the",
     "multicolor", "black", "white", "brown", "blue", "grey", "gray", "beige", "burgundy", "green", "red",
     "yellow", "orange", "pink", "purple", "navy", "gold", "silver", "other", "plus", "no", "c", "golf",
     "classic", "international", "new", "quilted", "waxed", "wax", "knitted", "tartan", "fleece", "cord", "shell",

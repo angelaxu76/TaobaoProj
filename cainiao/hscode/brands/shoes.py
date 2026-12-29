@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-鞋类品牌层（camper / clarks / geox / ecco）：{brand}_inventory 按货品ID 取货号/英文名/性别。
+鞋类品牌层（camper / clarks / geox / ecco / birkenstock / scarpa）：{brand}_inventory 按货品ID 取货号/英文名/性别。
 这些品牌目前只卖鞋，商品类型固定为 "鞋"。
 """
 
@@ -35,6 +35,12 @@ BRAND_MAP = {
              "fields": {**_DEFAULT_FIELDS, "goods_name": ["product_description", "product_title"]},
              "name_like_cols": ["product_description", "product_title"],
              "txt_dir": r"D:\TB\Products\ecco\publication\TXT"},
+    "birkenstock": {"table": "birkenstock_inventory", "fields": _DEFAULT_FIELDS,
+                    "name_like_cols": ["product_title"],
+                    "txt_dir": r"D:\TB\Products\birkenstock\publication\TXT"},
+    "scarpa": {"table": "scarpa_inventory", "fields": _DEFAULT_FIELDS,
+               "name_like_cols": ["product_title"],
+               "txt_dir": r"D:\TB\Products\scarpa\publication\TXT"},
 }
 
 
@@ -106,6 +112,3 @@ class ShoesAdapter(BrandAdapter):
             gender=_detect_gender(db, fields["gender"], title_en or "", goods_name or ""),
             goods_type="鞋", style_zh="鞋",
         )
-
-    def origin(self, category):
-        return "越南"

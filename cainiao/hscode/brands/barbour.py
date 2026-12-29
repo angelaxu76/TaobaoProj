@@ -20,9 +20,6 @@ TXT_DIR = r"D:\TB\Products\barbour\publication\TXT"   # 数据库没英文名时
 CODE_FIELDS = ["product_code", "color_code", "product_name", "code"]
 GTIN_FIELDS = ["gtin", "ean", "barcode", "bar_code"]
 
-ORIGIN_BY_CATEGORY = {"服装": "摩尔多瓦", "裤子": "摩尔多瓦"}   # 其余（帽子/包/围巾）越南
-DEFAULT_ORIGIN = "越南"
-
 
 def _fetch_descriptions(code: str) -> list[str]:
     """同一货号在 barbour_products 可能有多条来源记录，取全部描述"""
@@ -74,9 +71,6 @@ class BarbourAdapter(BrandAdapter):
             gtin=first_existing_val(inv, GTIN_FIELDS) or "",
             sku_fallback=inv.get("skuid") or order_sku,
         )
-
-    def origin(self, category):
-        return ORIGIN_BY_CATEGORY.get(category, DEFAULT_ORIGIN)
 
     def brand_decl(self, brand, category):
         # 沿用已备案成功的写法：服装/裤子大写 BARBOUR，配件小写 barbour

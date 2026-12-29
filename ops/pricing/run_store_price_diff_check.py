@@ -24,7 +24,7 @@ from channels.jingya.pricing.store_price_files import list_store_price_files, st
 GEI_SHARED = GEI_EXPORT_BASE
 
 # 要处理的品牌（对应 GEI_SHARED/<品牌>/store_prices 目录）
-BRANDS = ["barbour", "camper", "clarks", "ecco", "geox"]
+BRANDS = ["barbour", "camper", "clarks", "ecco", "geox"]   # 建表后可加 "birkenstock", "scarpa"
 
 # 差异百分比阈值，超过此值才输出
 THRESHOLD = 2.0

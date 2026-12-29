@@ -195,6 +195,42 @@ def style_clarks(title_en: str, content: str) -> str:
 
 
 # -------------------------
+# Birkenstock："<款名> <鞋面材质> [Narrow Fit]" → 款名 + 窄版
+#   "Arizona Big Buckle Nubuck Leather Narrow Fit" → Arizona大扣窄版
+# -------------------------
+_BIRKENSTOCK_STOP_WORDS = _CLARKS_STOP_WORDS | {
+    "birko-flor", "birko", "birkibuc", "natural", "oiled", "eva", "pu", "wool", "felt", "shearling",
+    "synthetik", "microfiber", "microfibre", "as", "rubber", "narrow", "mixed",
+}
+# 常见款式词用中文，缩短标题
+_BIRKENSTOCK_TERMS = [("soft footbed", "软床"), ("big buckle", "大扣"), ("platform", "厚底")]
+
+
+def style_birkenstock(title_en: str, content: str) -> str:
+    toks = _strip_gender_words(strip_trademarks(title_en)).split()
+    picked = []
+    for t in toks:
+        if t.lower() in _BIRKENSTOCK_STOP_WORDS or len(picked) >= 4:
+            break
+        picked.append(t)
+    name = " ".join(picked)
+    for en, cn in _BIRKENSTOCK_TERMS:
+        name = re.sub(rf"(?i)\s*\b{en}\b", cn, name)
+    return f"{name}窄版" if name and re.search(r"(?i)\bnarrow fit\b", title_en) else name
+
+
+# -------------------------
+# SCARPA："<款名> [GTX/WP] [Woman/WMN/Kid]" → 款名；防水由特性词统一输出，不留 GTX
+# -------------------------
+_SCARPA_DROP_WORDS = {"gtx", "wp", "woman", "wmn", "kid", "limited", "edition", "xcr"}
+
+
+def style_scarpa(title_en: str, content: str) -> str:
+    toks = [t for t in _strip_gender_words(strip_trademarks(title_en)).split() if t.lower() not in _SCARPA_DROP_WORDS]
+    return " ".join(toks[:4])
+
+
+# -------------------------
 # 统一入口：品牌映射 + 兜底
 # -------------------------
 STYLE_EXTRACTORS = {
@@ -202,6 +238,8 @@ STYLE_EXTRACTORS = {
     "ecco": style_ecco,
     "geox": style_geox,
     "clarks": style_clarks,
+    "birkenstock": style_birkenstock,
+    "scarpa": style_scarpa,
 }
 
 

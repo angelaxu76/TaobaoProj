@@ -61,7 +61,7 @@ def generate_hscode(adapter_key: str, input_list: Path | str, output_dir: Path |
             info.category = resolve_category(info.goods_type, info.style_zh)
             if not info.category:
                 raise SkipGoods(f"商品类型[{info.goods_type}/{info.style_zh}]未配置海关编码", info)
-            info.origin = adapter.origin(info.category)
+            info.origin = adapter.origin(brand, info.category)
             info.brand_decl = adapter.brand_decl(brand, info.category)
             rows.append(build_row(info))
         except SkipGoods as e:

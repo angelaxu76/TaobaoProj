@@ -21,6 +21,8 @@ BRAND_TABLE = {
     "clarks": "clarks_inventory",
     "ecco": "ecco_inventory",
     "geox": "geox_inventory",
+    "birkenstock": "birkenstock_inventory",
+    "scarpa": "scarpa_inventory",
     "barbour": "barbour_inventory",
     "toast": "toast_inventory",
     "arket": "arket_inventory",

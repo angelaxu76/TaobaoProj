@@ -7,13 +7,15 @@ from cainiao.generate_binding_goods_excel_shoes import generate_channel_binding_
 # BRAND = "camper"
 # BRAND = "ecco"
 # BRAND = "clarks"
+# BRAND = "birkenstock"
+# BRAND = "scarpa"
 BRAND = "geox"
 
 GOODS_DIR = Path("D:/TB/taofenxiao/goods")
 GROUP_SIZE = 500
 
 
-KNOWN_BRANDS = ("camper", "ecco", "clarks", "geox")
+KNOWN_BRANDS = ("camper", "ecco", "clarks", "geox", "birkenstock", "scarpa")
 
 
 def check_brand_matches_goods_file():

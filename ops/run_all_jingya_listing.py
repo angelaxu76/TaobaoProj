@@ -6,7 +6,7 @@
   python ops/run_all_jingya_listing.py
 
 三个入口互不包含，各跑各的：
-  - 鞋类：本文件（clarks / camper / ecco / geox）
+  - 鞋类：本文件（clarks / camper / ecco / geox / birkenstock / scarpa）
   - 服装：ops/run_all_jingya_listing_apparel.py（toast / arket / cos / marksandspencer）
   - Barbour：ops/barbour/run_barbour_jingya_listing.py（耗时远超其他品牌，独立虚拟机运行）
 
@@ -28,6 +28,9 @@ BRANDS_TO_RUN = [
     "camper",
     "ecco",
     "geox",
+    # 新品牌（库存表已建）：正式上架时取消注释；birkenstock 全量抓取约半小时
+    # "birkenstock",
+    # "scarpa",
 ]
 
 # 某个品牌失败后是否继续跑后续品牌（True=继续，False=中止）

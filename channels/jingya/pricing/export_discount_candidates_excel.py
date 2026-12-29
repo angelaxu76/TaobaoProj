@@ -10,6 +10,8 @@ from config import (
     CAMPER,
     ECCO,
     GEOX,
+    BIRKENSTOCK,
+    SCARPA,
     DISCOUNT_EXCEL_DIR,
     TAOBAO_STORES,
 )
@@ -21,6 +23,8 @@ BRANDS = {
     "camper": CAMPER,
     "ecco": ECCO,
     "geox": GEOX,
+    "birkenstock": BIRKENSTOCK,
+    "scarpa": SCARPA,
 }
 
 # ---------------------------------------------------------------------------

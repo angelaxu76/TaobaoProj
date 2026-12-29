@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 TOAST 品牌层：toast_inventory（货品ID → 货号，再按货号取 类目/英文名/性别/材质）。
-商品类型见 cainiao/toast_goods_type.py。原产国统一越南。
+商品类型见 cainiao/toast_goods_type.py。
 """
 
 from sqlalchemy import text
@@ -56,9 +56,6 @@ class ToastAdapter(BrandAdapter):
             gtin=next((g for g in (inv.get("ean"), prod.get("ean")) if _is_valid_gtin(g)), ""),
             sku_fallback=inv.get("skuid") or order_sku,
         )
-
-    def origin(self, category):
-        return "越南"
 
     def brand_decl(self, brand, category):
         return "TOAST"

@@ -10,6 +10,7 @@ BRAND_NAME_MAP = {
     "ecco": ("ECCO", "爱步"),
     "barbour": ("Barbour", "巴伯尔"),
     "birkenstock": ("BIRKENSTOCK", "勃肯"),
+    "scarpa": ("SCARPA", "思卡帕"),
     "reiss": ("REISS", ""),
     "ms": ("Marks & Spencer", "马莎"),
     "marksandspencer": ("英国M&S", "马莎"),

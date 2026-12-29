@@ -23,7 +23,7 @@ SUFFIX = "_价格"
 DROP_ROWS_WITHOUT_PRICE = False
 
 # 要处理的品牌（店铺价格文件从 STORE_PRICES_DIR、黑名单从 PRICE_EXCLUDE_DIR 按文件名自动取）
-BRANDS = ["clarks", "camper", "ecco", "geox"]
+BRANDS = ["clarks", "camper", "ecco", "geox"]   # 建表后可加 "birkenstock", "scarpa"
 
 # ========== 执行 ==========
 
