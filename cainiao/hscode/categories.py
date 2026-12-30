@@ -148,7 +148,8 @@ def build_bag(info: GoodsInfo) -> dict:
         f"品牌（中文或外文名称）:{info.brand_decl}"
     )
     return _row(info, spec="一个", main_component=info.composition or BAG_DEFAULT_COMPOSITION, unit="个",
-                hscode=cfg.BAG_HSCODE, category=cfg.BAG_CATEGORY, declaration=declaration)
+                hscode=cfg.BAG_HSCODE, category=cfg.BAG_CATEGORY, declaration=declaration,
+                uom1="千克", qty1=WEIGHT_KG, uom2="个", qty2=1)
 
 
 # ---------------------------------------------------------------- 围巾
