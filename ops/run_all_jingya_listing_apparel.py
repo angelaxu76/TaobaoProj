@@ -29,7 +29,7 @@ BRANDS_TO_RUN = [
     "toast",
     # "arket",   # 先在数据库执行 brands/arket/database/db_create_sql.sql 建表后再打开
     # "cos",     # 先在数据库执行 brands/cos/database/db_create_sql.sql 建表后再打开
-    # "marksandspencer",
+    # "marksandspencer",   # 首次运行前要先清空旧表 marksandspencer_inventory（编码格式已改，否则导入会被编码重叠检查拦下）
 ]
 
 # 某个品牌失败后是否继续跑后续品牌（True=继续，False=中止）

@@ -173,12 +173,12 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 | `ops/barbour/` | Barbour 上架流水线入口：单机全跑 / 双机主机 `_main` / 双机副机 `_worker` / 只重算导出 `run_export_only.py`，索引见 `ops/barbour/__init__.py` |
 | `ops/blocklist/` | 发布黑名单（DB 表 `publish_blocklist`）：建表迁移、刷新折扣、导出/导入 Excel、手动加入/解除，索引见 `ops/blocklist/__init__.py` |
 | `ops/creative/run_generate_copy_excel.py` | 生成卖点1/卖点2/推荐理由/短标题/宝贝名称 → 审核 Excel + 每店一个淘宝素材导入文件（不入库），配置 `cfg/creative_config.py` |
-| `ops/creative/run_generate_video.py` | 商品图片（品牌 IMAGE_PROCESS 目录）→ 1:1 主图视频 + 视频清单（需 `pip install imageio-ffmpeg`）；鞋类 image_pipeline_runner 另调 `generate_3x4_for_codes_file()` 出 3:4 图片（裁剪在 `helper/image/crop_to_3x4.py`）和 3:4 视频；1:1 图由 `export_1x1_images()` 从 `image_process` 复制。7 个 image_pipeline_runner 改名后先导出图片到 `media\`，再生成 HTML，HTML 直接从 media 取图（`media_aspect="1x1"`，服装 `"3x4"`；没有图的商品不生成页面；不传则仍读 `IMAGE_PROCESS`，Barbour / M&S / REISS 用）。服装品牌（toast / arket / cos）的 `image_process` 是长方形图，1:1 图和 1:1 视频改用 `IMAGE_CUTTER` 方图（`export_1x1_images(brand, src=...)` / `generate_videos_for_codes_file(..., images=...)`），3:4 仍从 `image_process` 出。成品都输出到共享盘 `media\<品牌>\`，见下方「上传素材目录」 |
+| `ops/creative/run_generate_video.py` | 商品图片（品牌 IMAGE_PROCESS 目录）→ 1:1 主图视频 + 视频清单（需 `pip install imageio-ffmpeg`）；鞋类 image_pipeline_runner 另调 `generate_3x4_for_codes_file()` 出 3:4 图片（裁剪在 `helper/image/crop_to_3x4.py`）和 3:4 视频；1:1 图由 `export_1x1_images()` 从 `image_process` 复制。8 个 image_pipeline_runner 改名后先导出图片到 `media\`，再生成 HTML，HTML 直接从 media 取图（`media_aspect="1x1"`，服装 `"3x4"`；没有图的商品不生成页面；不传则仍读 `IMAGE_PROCESS`，Barbour / REISS 用）。服装品牌（toast / arket / cos / marksandspencer）的 `image_process` 是长方形图，1:1 图和 1:1 视频改用 `IMAGE_CUTTER` 方图（`export_1x1_images(brand, src=...)` / `generate_videos_for_codes_file(..., images=...)`），3:4 仍从 `image_process` 出。成品都输出到共享盘 `media\<品牌>\`，见下方「上传素材目录」 |
 | `ops/creative/run_collect_media.py` | 按商品编码列表（txt/xlsx，可不写品牌）把 `media\` 下的图片/视频汇总到 `media\_upload\<日期>_<批次>\`，图片（含页面图）在 `images\<类型>\`（复制到本机上传）、视频在 `videos\<类型>\`（虚拟机内程序上传），附缺失清单 |
 | `ops/creative/run_collect_videos_from_store_excel.py` | 按淘宝店铺导出 Excel（商品ID / 商家编码 / 宝贝标题，品牌从标题识别）把各品牌 1:1 视频平铺汇总到 `media\_upload\<日期时间>_<Excel名>_video_1x1\`，附视频汇总清单 |
 | `ops/creative/run_migrate_media.py` | 一次性：旧位置（`publication/image_1x1`、`document/video` 等）→ `media\`，默认 DRY_RUN |
 
-**跳过已有素材**（clarks / camper / ecco / geox / birkenstock / scarpa / toast 的 `image_pipeline_runner.py`；toast 仅在开着 `RUN_1_DOWNLOAD` 时检查）：`common/media/pending.py` 的 `prepare_pending(brand, code_file)` 先查 `media\`，1:1/3:4 图片、视频和页面图（first_page / description / merged）七类齐全的商品跳过，其余写入 `publication_codes_pending.txt` 再处理；最后 `collect_media()` 按完整编码列表汇总到 `media\_upload\<日期>_<品牌>\`。跳过的商品不会生成详情页/首页图（toast 还包括尺码表图）。
+**跳过已有素材**（clarks / camper / ecco / geox / birkenstock / scarpa / toast / marksandspencer 的 `image_pipeline_runner.py`；toast / marksandspencer 仅在开着 `RUN_1_DOWNLOAD` 时检查）：`common/media/pending.py` 的 `prepare_pending(brand, code_file)` 先查 `media\`，1:1/3:4 图片、视频和页面图（first_page / description / merged）七类齐全的商品跳过，其余写入 `publication_codes_pending.txt` 再处理；最后 `collect_media()` 按完整编码列表汇总到 `media\_upload\<日期>_<品牌>\`。跳过的商品不会生成详情页/首页图（toast 还包括尺码表图）。
 
 **上传素材目录**：`MEDIA_BASE`（`cfg/paths.py`，本机 `E:\shared\GEI_SHARED\media`，VM 内走共享盘），按 品牌 / 类型_画幅 平铺：
 `media\<品牌>\image_1x1\{code}__N_1x1.jpg`、`image_3x4\{code}__N_3x4.jpg`、`video_1x1\{code}_video_1x1.mp4`、`video_3x4\{code}_video_3x4.mp4`、`first_page\{code}_First.png`、`description\{code}_Details.png`、`merged\{code}_merged.jpg`、`manifest\视频清单_*.xlsx`。
@@ -216,6 +216,7 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 - `_legacy/` 和 `*/legacy/` 目录内的脚本**不维护**，只做参考
 - 品牌 key 统一小写：`"barbour"`, `"camper"`, `"clarks"`, `"ecco"`, `"geox"`, `"birkenstock"`, `"scarpa"`
 - Birkenstock 标准宽 / 窄宽是两个独立货号（各一个 TXT），官网商品页默认显示的是两种宽度合并后的库存，必须带宽度参数抓；SCARPA 货号只在详情页有，缓存在 `document\product_code_cache.json`
+- Marks & Spencer 商品编码是 `{款号}-{颜色}`（如 `T385940-CHILLI`），商品编码里不能用 `_`：图片改名 / 合并图 / media 检查都按第一个 `_` 切编码。抓取用 requests 直接读页面 `__NEXT_DATA__`（`brands/marksandspencer/ms_api.py`），旧抓取和换脸脚本在 `legacy/`
 - 海关备案的原产国按品牌配置在 `cainiao/hscode_config.py` 的 `ORIGIN_BY_BRAND`，没配置的用 `DEFAULT_ORIGIN`（越南）
 - 所有 TXT 商品文件编码为 UTF-8
 - 新增业务脚本优先放 `channels/jingya/` 对应子目录或 `ops/`，不放 `helper/`

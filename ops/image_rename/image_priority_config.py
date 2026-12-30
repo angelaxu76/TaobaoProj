@@ -104,10 +104,11 @@ IMAGE_PRIORITY_CONFIG = {
         "IMAGE_DES_PRIORITY": [2, 1, 3, 4],
     },
     "marksandspencer": {
-        "IMAGE_RENAME_PRIORITY": ["front_1_faceswap", "front_2_faceswap"],
-        # 原始后缀 front_1_faceswap/front_2_faceswap 对应 __1/__2
-        "IMAGE_FIRST_PRIORITY": [1, 2],
-        "IMAGE_DES_PRIORITY": [2, 1],
+        # 下载脚本命名 {code}_1/_2/...（主图 → 模特图 → 平铺图）；有换脸图时排最前
+        "IMAGE_RENAME_PRIORITY": ["front_1_faceswap", "front_2_faceswap", *(str(i) for i in range(1, 21))],
+        "IMAGE_FIRST_PRIORITY": [1, 2, 3, 4],
+        # 详情页优先用第二张，避免和首页撞图
+        "IMAGE_DES_PRIORITY": [2, 1, 3, 4],
     },
     "toast": {
         # 下载脚本按官网展示顺序命名 {code}_1/_2/...；显式列出数字，避免按字母排序成 1,10,11,2...

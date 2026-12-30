@@ -76,8 +76,8 @@ CLASSIFY_HEAD_CONF    = 0.3     # 头部关键点置信度阈值（降低可减�
 # ══════════════════════════════════════════════════════════════════
 
 def run_0a_download():
-    from brands.marksandspencer.download_product_images import download_images_by_code_file
-    download_images_by_code_file(CODE_TXT_PATH)
+    from brands.marksandspencer.download_product_images import download_images_from_codes
+    download_images_from_codes(CODE_TXT_PATH)
 
 
 def run_0c_cutout():

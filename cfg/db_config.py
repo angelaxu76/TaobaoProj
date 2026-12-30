@@ -27,4 +27,5 @@ BRAND_TABLE = {
     "toast": "toast_inventory",
     "arket": "arket_inventory",
     "cos": "cos_inventory",
+    "marksandspencer": "marksandspencer_inventory",
 }
