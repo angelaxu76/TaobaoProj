@@ -1,11 +1,11 @@
 import os
 import shutil
 
-# 原始图片目录
-source_dir = r"D:\TB\Products\barbour\repulibcation\linkfox_processed"
+# 原始图片目录（只需要改这里）
+source_dir = r"C:\Users\Maddingzhou\Desktop\images\image_1x1"
 
-# 目标根目录（可以修改为其他路径）
-target_root_dir = r"D:\TB\Products\barbour\repulibcation\linkfox_processed分组图片"
+# 目标根目录：自动取 原始目录名 + "分组图片"（与原始目录同级）
+target_root_dir = source_dir.rstrip("\\/") + "分组图片"
 
 # 分成几组（图片平均分配到各组）
 num_groups = 3
