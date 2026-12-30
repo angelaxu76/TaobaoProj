@@ -2,7 +2,7 @@ import os
 import shutil
 
 # 原始图片目录（只需要改这里）
-source_dir = r"C:\Users\Maddingzhou\Desktop\images\image_1x1"
+source_dir = r"C:\Users\Maddingzhou\Desktop\images\image_3x4"
 
 # 目标根目录：自动取 原始目录名 + "分组图片"（与原始目录同级）
 target_root_dir = source_dir.rstrip("\\/") + "分组图片"
