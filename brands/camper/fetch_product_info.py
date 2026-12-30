@@ -14,6 +14,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from config import CAMPER, SIZE_RANGE_CONFIG
+from brands.camper.collect_product_links import INCLUDE_KIDS
 from common.ingest.txt_writer import format_txt
 from common.product.category_utils import infer_style_category
 
@@ -309,6 +310,12 @@ def camper_fetch_product_info(
         with open(lf, "r", encoding="utf-8") as f:
             url_list = [line.strip() for line in f if line.strip()]
         source = lf
+        # 童鞋暂不做：缺失补抓的链接来自数据库，里面还有以前的童鞋，不过滤会一直被抓回来
+        if not INCLUDE_KIDS:
+            before = len(url_list)
+            url_list = [u for u in url_list if "/kids/" not in u]
+            if len(url_list) < before:
+                print(f"⏭️ 跳过童鞋链接 {before - len(url_list)} 条")
 
     print(f"📄 使用链接来源: {source} | 共 {len(url_list)} 条 | MAX_WORKERS={max_workers}")
 

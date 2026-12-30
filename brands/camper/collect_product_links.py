@@ -6,6 +6,8 @@ Camper 商品链接抓取（增强版 - 修复无限翻页）
 2）新增停止条件：页面签名重复 PAGE_REPEAT_LIMIT 次 -> 切换下一个入口
 3）仍保留原逻辑：连续 MAX_EMPTY_PAGES 页为空 -> 切换下一个入口
 4）抓到的链接全局去重后落盘
+5）优先按官网返回的总页数（totalPages）翻完整个入口；读不到总页数时才用 1）2）的停止条件
+6）INCLUDE_KIDS=False 时不输出童鞋链接
 """
 import requests
 from bs4 import BeautifulSoup
@@ -29,49 +31,41 @@ NO_NEW_LIMIT = 7                # 连续 7 页无新增 -> 停止该入口
 # ✅ 新增：页面内容重复限制（同一批链接反复出现）
 PAGE_REPEAT_LIMIT = 1           # 页面签名重复 1 次即认为卡死（可改 2 更宽松）
 
-# ✅ 类目入口（注意每一行末尾都有逗号！）
-BASE_URLS = [
-    # ── 女鞋：通用页优先（all_links 为空，跑满所有页）──
-    "https://www.camper.com/en_GB/women/shoes?sort=default&page={}",
-    # 子类目补漏（NO_NEW_LIMIT=7 保证不会漏掉通用页未覆盖的产品）
-    "https://www.camper.com/en_GB/women/shoes/new_in?page={}",
-    "https://www.camper.com/en_GB/women/shoes/spring_summer?page={}",
-    "https://www.camper.com/en_GB/women/shoes/top_sellers?page={}",
-    "https://www.camper.com/en_GB/women/shoes/ballerinas?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/loafers?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/sandals?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/formal_shoes?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/casual?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/sneakers?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/heels?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/slippers?&page={}",
-    "https://www.camper.com/en_GB/women/shoes/boots?&page={}",
+# 童鞋目前没有做：False = 丢弃所有 /kids/ 链接（配件等混合页面里会带出童鞋）
+INCLUDE_KIDS = False
 
-    # ── 男鞋：通用页优先 ──
+# ✅ 类目入口（注意每一行末尾都有逗号！）
+# 2026-12-30 逐个入口比对过商品编码：下面的入口已覆盖原 28 个入口的全部非童鞋商品（3855 个）。
+# 已去掉的入口：
+#   - 空：all/shoes/end_of_season
+#   - 女鞋 new_in / spring_summer / top_sellers 三者内容完全相同，且没有独有商品；男鞋同样
+#   - 男鞋所有子类目：全部包含在 men/shoes 里
+#   - 女鞋 loafers / formal_shoes / heels / slippers / boots：没有独有商品
+#   - junction_toe_caps_all：全部包含在 all/bags-accessories 里
+# 官网的折扣入口（sale_all 等）也没有额外的非童鞋商品，不用加。
+BASE_URLS = [
+    # ── 女鞋 ──
+    "https://www.camper.com/en_GB/women/shoes?sort=default&page={}",
+    # 子类目补漏：women/shoes 没有列全，以下 4 个合计补 53 个商品
+    "https://www.camper.com/en_GB/women/shoes/sandals?page={}",
+    "https://www.camper.com/en_GB/women/shoes/casual?page={}",
+    "https://www.camper.com/en_GB/women/shoes/sneakers?page={}",
+    "https://www.camper.com/en_GB/women/shoes/ballerinas?page={}",
+
+    # ── 男鞋 ──
     "https://www.camper.com/en_GB/men/shoes?sort=default&page={}",
-    # 子类目补漏
-    "https://www.camper.com/en_GB/men/shoes/formal_shoes?page={}",
-    "https://www.camper.com/en_GB/men/shoes/casual?page={}",
-    "https://www.camper.com/en_GB/men/shoes/sneakers?page={}",
-    "https://www.camper.com/en_GB/men/shoes/loafers?page={}",
-    "https://www.camper.com/en_GB/men/shoes/ankle_boots?page={}",
-    "https://www.camper.com/en_GB/men/shoes/sandals?page={}",
-    "https://www.camper.com/en_GB/men/shoes/slippers?page={}",
-    "https://www.camper.com/en_GB/men/shoes/new_in?page={}",
-    "https://www.camper.com/en_GB/men/shoes/spring_summer?page={}",
-    "https://www.camper.com/en_GB/men/shoes/top_sellers?page={}",
 
     # ── LAB ──
     "https://www.camperlab.com/en_GB/women/shoes?sort=default&page={}",
     "https://www.camperlab.com/en_GB/men/shoes?sort=default&page={}",
 
-    # ── 折扣季（不分男女，男女款商品都在此页面下）──
-    "https://www.camper.com/en_GB/all/shoes/end_of_season?page={}",
-
     # ── 配件（包袋/箱包等，不分男女）──
     "https://www.camper.com/en_GB/all/bags-accessories?page={}",
-    # 鞋头（Junction Toe Caps，配件子类目）
-    "https://www.camper.com/en_GB/all/bags-accessories/junction_toe_caps_all?page={}",
+    "https://www.camperlab.com/en_GB/all/bags-accessories?page={}",   # LAB 包袋/帽子/墨镜/袜子
+
+    # ── LAB 服装（约 187 个，暂不启用）──
+    # 发布 Excel 目前只有鞋类模板，服装会被当成鞋导出；下游支持服装后再打开
+    # "https://www.camperlab.com/en_GB/all/apparel?page={}",
 ]
 
 HEADERS = {
@@ -128,10 +122,17 @@ def fetch_with_retry(url, retries=3, timeout=20):
     return None
 
 
+def _parse_total_pages(html):
+    """从页面 __NEXT_DATA__ 读取该入口的总页数；读不到返回 None"""
+    m = re.search(r'"totalPages":\s*(\d+)', html)
+    return int(m.group(1)) if m else None
+
+
 def get_links_from_page(url):
+    """返回 (本页链接列表, 总页数)；总页数读不到时为 None"""
     html = fetch_with_retry(url)
     if not html:
-        return []
+        return [], None
 
     soup = BeautifulSoup(html, "html.parser")
     links = set()
@@ -152,7 +153,10 @@ def get_links_from_page(url):
             if href.count("/") >= 7:
                 links.add(href)
 
-    return list(links)
+    if not INCLUDE_KIDS:
+        links = {x for x in links if "/kids/" not in x}
+
+    return list(links), _parse_total_pages(html)
 
 
 def _page_signature(links):
@@ -173,20 +177,24 @@ def camper_get_links():
 
         seen_page_sigs = set()
 
+        total_pages = None      # 官网给出的总页数；读到后按总页数翻完，不再靠“无新增/重复”猜测
+
         page = start
         print(f"\n▶️ 入口：{base_url}（页数范围: {start} → {end or 'auto'}）")
 
         while True:
             url = base_url.format(page)
             print(f"🌐 抓取: {url}")
-            links = get_links_from_page(url)
+            links, site_pages = get_links_from_page(url)
+            if site_pages is not None:
+                total_pages = site_pages
 
             # ---- 新增：页面签名重复检测（解决：每页都有 8 条但其实是同一批）----
             sig = _page_signature(links)
             if sig and sig in seen_page_sigs:
                 page_repeat_count += 1
                 print(f"⚠️ 第 {page} 页页面内容重复（重复计数 {page_repeat_count}/{PAGE_REPEAT_LIMIT}）")
-                if page_repeat_count >= PAGE_REPEAT_LIMIT and end is None:
+                if page_repeat_count >= PAGE_REPEAT_LIMIT and end is None and total_pages is None:
                     print("⏹️ 页面内容重复，判定进入兜底/推荐循环页，切换下一个入口")
                     break
             else:
@@ -206,7 +214,7 @@ def camper_get_links():
                 else:
                     consecutive_no_new += 1
                     print(f"   ↳ 本页无新增（连续 {consecutive_no_new}/{NO_NEW_LIMIT}）")
-                    if consecutive_no_new >= NO_NEW_LIMIT and end is None:
+                    if consecutive_no_new >= NO_NEW_LIMIT and end is None and total_pages is None:
                         print(f"⏹️ 连续 {NO_NEW_LIMIT} 页无新增链接，切换下一个入口")
                         break
 
@@ -217,6 +225,11 @@ def camper_get_links():
                 if empty_pages >= MAX_EMPTY_PAGES and end is None:
                     print(f"⏹️ 连续 {MAX_EMPTY_PAGES} 页为空，切换下一个入口")
                     break
+
+            # 翻到官网最后一页就换入口
+            if end is None and total_pages is not None and page >= total_pages:
+                print(f"⏹️ 已到最后一页（共 {total_pages} 页），切换下一个入口")
+                break
 
             # 若手动设了页数上限，到达就换入口
             if end is not None and page >= end:

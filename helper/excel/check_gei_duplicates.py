@@ -35,7 +35,7 @@ if sku_col not in df.columns:
     print(df.columns.tolist())
     exit()
 
-# 查找重复的 SKU 值
+# 查找重复的 SKU 值7
 dups = df[df.duplicated(subset=[sku_col], keep=False)]
 
 if dups.empty:
