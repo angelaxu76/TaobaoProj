@@ -9,6 +9,7 @@ sys.path.append(str(Path(__file__).resolve().parents[2]))
 import re
 import json
 from brands.clarks.helpers_local import http_fetch
+from brands.clarks.helpers_local.category_links import INCLUDE_KIDS
 from bs4 import BeautifulSoup
 from config import CLARKS
 from common.ingest.txt_writer import format_txt
@@ -376,6 +377,10 @@ def process_product(url):
         # ✅ 先根据标题 + 描述识别男女/童款
         gender = detect_gender(soup, title, desc, url)
 
+        # 童鞋暂不做：缺失补抓的链接来自数据库，里面还有以前的童鞋，不跳过会一直被抓回来
+        if gender == "童款" and not INCLUDE_KIDS:
+            print(f"⏭️ 童鞋，跳过: {url}")
+            return None
 
         # 原价 / 折扣价（含黑五等活动促销价）
         original_price, discount_price, price_source = extract_prices(soup, product_data, data)

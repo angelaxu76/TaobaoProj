@@ -1,3 +1,4 @@
+import re
 import sys
 import time
 from pathlib import Path
@@ -17,59 +18,21 @@ try:
 except Exception:
     pass
 
+# 童鞋目前没有做：False = 抓商品信息时识别为 kids 的不写 TXT（下面的入口本身也不含童鞋）
+INCLUDE_KIDS = False
+
 # === 需要抓取的类目页面 ===
+# 2026-12-30 逐个入口比对过商品编码：women + men 两个总页已包含鞋类、户外、高尔夫、折扣、
+# 包袋配件的全部成人商品，原来的鞋类 / outdoor / golf / sale 子类目都没有独有商品。
+# 折扣页和新品页只作兜底（抓取过程中刚补货或刚上架的商品）。
+# 没有用 /sale 和 /new 总页：/sale 里混有童鞋（89 个），分男女的页面已经覆盖。
 TARGET_URLS = [
     ("https://gb.ecco.com/women", "Women"),
     ("https://gb.ecco.com/men", "Men"),
-    ("https://gb.ecco.com/women/shoes", "Women shoes"),
-    ("https://gb.ecco.com/men/shoes", "Men shoes"),
-	("https://gb.ecco.com/men/shoes/sneakers", "Men sneakers"),
-	("https://gb.ecco.com/men/shoes/loafers-and-moccasins", "Men loafer"),
-	("https://gb.ecco.com/men/shoes/casual", "Men casual"),
-	("https://gb.ecco.com/men/shoes/waterproof-and-gore-tex", "Men gore-tex"),
-	("https://gb.ecco.com/men/shoes/smart-and-formal", "Men smart-and-formal"),
-	("https://gb.ecco.com/men/shoes/slip-on", "Men slip-on"),
-	("https://gb.ecco.com/men/shoes/boots", "Men boots"),
-	("https://gb.ecco.com/men/shoes/sandals", "Men sandals"),
-	("https://gb.ecco.com/women/shoes/sneakers", "Women sneakers"),
-	("https://gb.ecco.com/women/shoes/casual", "Women casual"),
-	("https://gb.ecco.com/women/shoes/flats-and-ballerinas", "Women flat"),
-	("https://gb.ecco.com/women/shoes/loafers-and-smart", "Women loafer"),
-	("https://gb.ecco.com/women/shoes/waterproof-and-gore-tex", "Women goretex"),
-	("https://gb.ecco.com/women/shoes/smart-and-formal", "Women smart-and-formal"),
-	("https://gb.ecco.com/women/shoes/sandals", "Women sandals"),
-	("https://gb.ecco.com/women/shoes/heels", "Women heels"),
-	("https://gb.ecco.com/women/shoes/slip-ons", "Women slipons"),
-	("https://gb.ecco.com/women/shoes/boots", "Women boots"),
-    ("https://gb.ecco.com/outdoor/women", "Women Outdoor"),
-    ("https://gb.ecco.com/outdoor/men", "Men Outdoor"),
-    ("https://gb.ecco.com/outdoor/women/hiking-and-trekking", "Women Outdoor hiking"),
-    ("https://gb.ecco.com/outdoor/women/sandals", "Women Outdoor sandals"),
-    ("https://gb.ecco.com/outdoor/women/walking", "Women Outdoor walking"),
-    ("https://gb.ecco.com/outdoor/men/hiking-and-trekking", "Men Outdoor hiking"),
-    ("https://gb.ecco.com/outdoor/men/sandals", "Men Outdoor sandals"),
-    ("https://gb.ecco.com/outdoor/men/walking", "Men Outdoor walking"),
-    ("https://gb.ecco.com/golf", "Golf"),
-    ("https://gb.ecco.com/golf/men/leather", "Golf men leather"),
-    ("https://gb.ecco.com/golf/men/spikeless", "Golf men spikeless"),
-    ("https://gb.ecco.com/golf/men/wide-fit", "Golf men wide-fit"),
-    ("https://gb.ecco.com/golf/men/waterproof-and-gore-tex", "Golf men gore-tex"),
-    ("https://gb.ecco.com/golf/women/spikeless", "Golf women spikeless"),
-    ("https://gb.ecco.com/golf/women/waterproof-and-gore-tex", "Golf women gore-tex"),
-    ("https://gb.ecco.com/sale", "Sale"),
-    ("https://gb.ecco.com/sale/women", "women sale"),
-    ("https://gb.ecco.com/sale/women/casual", "women sale casual"),
-    ("https://gb.ecco.com/sale/women/sandals", "women sale sandals"),
-    ("https://gb.ecco.com/sale/women/slip-on", "women sale slip-on"),
-    ("https://gb.ecco.com/sale/women/sneakers", "women sale sneakers"),
-    ("https://gb.ecco.com/sale/women/formal-and-smart", "women sale formal"),
-    ("https://gb.ecco.com/sale/men", "men sale"),
-    ("https://gb.ecco.com/sale/men/casual", "men sale casual"),
-    ("https://gb.ecco.com/sale/men/sandals", "men sale sandals"),
-    ("https://gb.ecco.com/sale/men/sneakers", "men sale sneakers"),
-    ("https://gb.ecco.com/sale/men/formal-and-smart", "men sale formal"),
-    ("https://gb.ecco.com/sale/outdoor/men", "men sale outdoor"),
-    ("https://gb.ecco.com/sale/outdoor/women", "women sale outdoor"),
+    ("https://gb.ecco.com/sale/women", "Women sale"),
+    ("https://gb.ecco.com/sale/men", "Men sale"),
+    ("https://gb.ecco.com/women/featured/new-arrivals", "Women new"),
+    ("https://gb.ecco.com/men/featured/new-arrivals", "Men new"),
 ]
 
 OUTPUT_FILE: Path = ECCO["BASE"] / "publication" / "product_links.txt"
@@ -313,6 +276,25 @@ def collect_links_from_page(driver: webdriver.Chrome) -> set[str]:
     return links
 
 
+def expected_count(driver: webdriver.Chrome) -> int | None:
+    """官网给出的该类目商品总数；读不到返回 None"""
+    try:
+        m = re.search(r'nbHits\\*":\s*(\d+)', driver.page_source)
+        return int(m.group(1)) if m else None
+    except Exception:
+        return None
+
+
+def scrape_category(driver: webdriver.Chrome, url: str, accept_cookies: bool) -> tuple[set[str], int | None]:
+    """打开一个类目页，返回 (商品链接, 官网商品总数)"""
+    driver.get(url)
+    time.sleep(5)
+    if accept_cookies:
+        try_accept_cookies(driver)
+    total = expected_count(driver)   # 点 Show more 之前读，避免页面变大后再取一遍源码
+    return collect_links_from_page(driver), total
+
+
 # ================== 主流程 ==================
 
 
@@ -325,35 +307,42 @@ def ecco_get_links():
         all_links: set[str] = set()
         is_first_page = True
 
+        incomplete = []
+
         for url, label in TARGET_URLS:
             print(f"\n🔍 正在打开 [{label}]: {url}")
-            try:
-                driver.get(url)
-                time.sleep(5)
+            links: set[str] = set()
+            total = None
 
-                # 只在第一次访问时处理 Cookie
-                if is_first_page:
-                    try_accept_cookies(driver)
-                    is_first_page = False
-
-                # 尝试等待商品列表出现
+            # 入口少，单页没抓全影响很大：数量不足或异常时换新浏览器重试一次
+            for attempt in range(2):
                 try:
-                    WebDriverWait(driver, 15).until(
-                        EC.presence_of_element_located(
-                            (By.CSS_SELECTOR, '[data-testid="product-list-grid"]')
-                        )
-                    )
-                except Exception:
-                    print("⚠️ 主商品区域等待超时，继续尝试抓取链接")
+                    if attempt:
+                        print(f"🔄 [{label}] 重启浏览器重试")
+                        try:
+                            driver.quit()
+                        except Exception:
+                            pass
+                        driver = build_driver()
+                        is_first_page = True
+                    got, total = scrape_category(driver, url, is_first_page)
+                    is_first_page = False
+                    links |= got
+                except Exception as e:
+                    print(f"⚠️ [{label}] 抓取异常: {e}")
+                    continue
+                if links and len(links) >= (total or 0):
+                    break
+                print(f"⚠️ [{label}] 只抓到 {len(links)} 条，官网显示 {total} 个商品")
+            else:
+                incomplete.append(label)
 
-                # 抓取当前类目所有商品链接
-                links = collect_links_from_page(driver)
-                before = len(all_links)
-                all_links.update(links)
-                new_added = len(all_links) - before
-                print(f"✅ [{label}] 本类目抓取 {len(links)} 条，新增（去重后）{new_added} 条，累计 {len(all_links)} 条")
-            except Exception as e:
-                print(f"⚠️ [{label}] 抓取异常，跳过该类目继续: {e}")
+            before = len(all_links)
+            all_links.update(links)
+            print(f"✅ [{label}] 本类目抓取 {len(links)} 条（官网 {total}），新增 {len(all_links) - before} 条，累计 {len(all_links)} 条")
+
+        if incomplete:
+            print(f"\n⚠️ 以下类目重试后仍未抓全: {', '.join(incomplete)}")
 
         # 写入 TXT
         with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
@@ -365,7 +354,10 @@ def ecco_get_links():
         print(f"📄 已保存到: {OUTPUT_FILE}")
 
     finally:
-        driver.quit()
+        try:
+            driver.quit()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":

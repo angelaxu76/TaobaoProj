@@ -18,6 +18,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from html import unescape
 from config import ECCO, SIZE_RANGE_CONFIG, DEFAULT_STOCK_COUNT
+from brands.ecco.collect_product_links import INCLUDE_KIDS
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -609,6 +610,12 @@ def process_one(url: str, idx: int, total: int):
             gender_by_size = "women"
 
         gender = gender_from_title or gender_by_size or "unisex"
+
+        # 童鞋暂不做：缺失补抓的链接来自数据库，里面还有以前的童鞋，不跳过会一直被抓回来
+        if gender == "kids" and not INCLUDE_KIDS:
+            print(f"⏭️ 童鞋，跳过: {url}")
+            return
+
         size_map, size_detail = supplement_ecco_sizes(size_map, size_detail, gender)
 
         # ── 价格 ─────────────────────────────────────────────────────────────
