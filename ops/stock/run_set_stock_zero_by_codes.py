@@ -1,4 +1,4 @@
-# run_zero_stock_offline.py
+# run_set_stock_zero_by_codes.py
 #
 # 运营入口：将"长期无浏览/无点击"商品的所有尺码库存在数据库中设为 0（手动下架）。
 #

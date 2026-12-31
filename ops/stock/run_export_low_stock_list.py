@@ -1,3 +1,7 @@
+# run_export_low_stock_list.py
+#
+# 运营入口：导出各品牌无货 / 低库存 / 断码商品清单到桌面 remove_<品牌>.xlsx（只导出，不改数据库）。
+
 from config import DESKTOP_DIR
 from channels.jingya.maintenance.export_low_stock_products import export_low_stock_channel_products
 from brands.barbour.pipeline.session_config import ONE_SIZE_PREFIXES

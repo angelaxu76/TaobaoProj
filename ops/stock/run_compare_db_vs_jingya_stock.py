@@ -1,4 +1,4 @@
-# run_check_jingya_stock.py
+# run_compare_db_vs_jingya_stock.py
 #
 # 运营入口：核对数据库库存 vs 鲸芽最新导出Excel库存（按 skuid 匹配）。
 #

@@ -165,8 +165,9 @@ from config import BRAND_CONFIG, BRAND_NAME_MAP, PGSQL_CONFIG
 
 | 脚本 | 用途 |
 |------|------|
-| `ops/stock/run_zero_stock_offline.py` | 将指定商品编码的库存设为 0（下架） |
-| `ops/stock/run_clean_low_stock.py` | 清理低库存商品 |
+| `ops/stock/run_set_stock_zero_by_codes.py` | 将 TXT 里指定商品编码的数据库库存设为 0（下架，会改数据库） |
+| `ops/stock/run_export_low_stock_list.py` | 导出各品牌无货 / 低库存 / 断码商品清单到桌面 `remove_<品牌>.xlsx`（只导出，不改数据库） |
+| `ops/stock/run_compare_db_vs_jingya_stock.py` | 核对数据库库存 vs 鲸芽导出 Excel 库存，输出差异报告（不改数据库） |
 | `ops/pricing/run_taobao_profit_report.py` | 淘宝一口价利润率/倒挂检查（唯一在用版本），每品牌一个 Excel：利润率 / 倒挂需调价 / 高利润，参数在文件顶部；旧版检查脚本在 `ops/pricing/legacy/` |
 | `ops/run_all_jingya_listing.py` | 鞋类品牌（clarks / camper / ecco / geox；birkenstock / scarpa 正式上架时在 `BRANDS_TO_RUN` 取消注释）上架流水线顺序执行 |
 | `ops/run_all_jingya_listing_apparel.py` | 服装品牌（toast / arket / cos / marksandspencer）上架流水线顺序执行；与鞋类、Barbour 三个入口互不包含 |
