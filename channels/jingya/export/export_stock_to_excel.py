@@ -6,6 +6,7 @@
 - 字段：channel_product_id, skuid, stock_count
 - sheet 名固定：sheet1
 - 表头固定：['渠道产品ID(必填)', 'skuID', '库存(必填)']
+- 均码（One Size / NOSIZE 等）有货的 SKU，库存不足 ONE_SIZE_STOCK_COUNT 的补到该数；无货仍为 0，不改数据库
 - 分包：每个文件最多 490 条“数据行”（不含表头）
 
 依赖：pandas openpyxl psycopg2-binary
@@ -19,7 +20,7 @@ import pandas as pd
 import openpyxl
 import psycopg2
 
-from config import BRAND_CONFIG
+from config import BRAND_CONFIG, ONE_SIZE_STOCK_COUNT
 try:
     from config import PGSQL_CONFIG  # 兜底
 except Exception:
@@ -40,6 +41,14 @@ def _norm_size(v) -> str:
     if re.fullmatch(r"\d+\.0+", s):
         s = s.split(".")[0]
     return s
+
+
+# 各品牌均码写法不一：One-Size / One Size / ONE_SIZE / ONESIZE / NOSIZE，去掉分隔符后比较
+_ONE_SIZE_KEYS = {"ONESIZE", "NOSIZE", "OS", "均码"}
+
+
+def _is_one_size(v) -> bool:
+    return re.sub(r"[\s_\-/]+", "", str(v)).upper() in _ONE_SIZE_KEYS
 
 
 def _load_exclude_from_excel(excel_path: Path) -> Tuple[Set[str], Set[Tuple[str, str]]]:
@@ -203,6 +212,12 @@ def export_stock_excel(
     df["channel_product_id"] = df["channel_product_id"].astype(str).str.strip()
     df["skuid"] = df["skuid"].astype(str).fillna("0").replace({"": "0"})
     df["stock_count"] = pd.to_numeric(df["stock_count"], errors="coerce").fillna(0).astype(int)
+
+    # 2b) 均码商品补库存：只补有货的，缺货（0）保持 0，避免超卖
+    top_up = df["size"].map(_is_one_size) & df["stock_count"].between(1, ONE_SIZE_STOCK_COUNT - 1)
+    df.loc[top_up, "stock_count"] = ONE_SIZE_STOCK_COUNT
+    if top_up.any():
+        print(f"[INFO] 均码商品补库存：{int(top_up.sum())} 条SKU → {ONE_SIZE_STOCK_COUNT}")
 
     out_df = pd.DataFrame({
         "渠道产品ID(必填)": df["channel_product_id"],

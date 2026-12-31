@@ -133,6 +133,8 @@ GLOBAL_CHROMEDRIVER_PATH = _resolve_chromedriver_path()
 GLOBAL_GECKODRIVER_PATH = str(DRIVER_DIR / "geckodriver.exe")
 
 DEFAULT_STOCK_COUNT = 3
+# 均码（One Size）商品只有一个 SKU，热卖时 3 件很快断码；导出鲸芽库存时有货的一律补到这个数
+ONE_SIZE_STOCK_COUNT = 10
 
 SETTINGS = {
     # EXCHANGE_RATE 已移至 cfg/price_config.py
