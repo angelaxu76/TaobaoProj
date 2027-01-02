@@ -54,6 +54,8 @@ class ExportConfig:
     filter_pay_amount_max: float = 0
     # 保留 visitors_{days}d <= 此值的商品
     filter_visitors_max: float = 20
+    # 保留 cart_buyer_{days}d（加购人数）<= 此值的商品；None = 不限
+    filter_cart_buyer_max: Optional[float] = None
     # 保留 publication_date 早于此周数前的商品（排除新品）
     filter_publication_weeks: int = 3
 
@@ -180,7 +182,8 @@ def _filter_cold_products(df: pd.DataFrame, cfg: ExportConfig) -> pd.DataFrame:
     筛选出"冷门商品候选"：
       1. pay_amount_{days}d <= filter_pay_amount_max（基本无成交）
       2. visitors_{days}d   <= filter_visitors_max（访问量不高）
-      3. publication_date   早于 filter_publication_weeks 周前（排除新品，NULL 视为满足）
+      3. cart_buyer_{days}d <= filter_cart_buyer_max（加购人数不高，None 不限）
+      4. publication_date   早于 filter_publication_weeks 周前（排除新品，NULL 视为满足）
     """
     pay_col = f"pay_amount_{cfg.days}d"
     visitors_col = f"visitors_{cfg.days}d"
@@ -197,6 +200,9 @@ def _filter_cold_products(df: pd.DataFrame, cfg: ExportConfig) -> pd.DataFrame:
         & (visitors <= cfg.filter_visitors_max)
         & old_enough
     )
+    if cfg.filter_cart_buyer_max is not None:
+        cart_buyer = pd.to_numeric(df[f"cart_buyer_{cfg.days}d"], errors="coerce").fillna(0)
+        mask &= cart_buyer <= cfg.filter_cart_buyer_max
     return df[mask]
 
 

@@ -80,12 +80,14 @@ CROSS_STORE_EXPORT_DIR = _BASE.parent / "cross_store" / "export"
 
 # ============================================================
 # 筛选 sheet 参数（product_export 额外生成的"冷门商品候选"sheet）
-# 保留同时满足以下三个条件的商品：
+# 保留同时满足以下四个条件的商品（任意一条不满足即排除）：
 #   1. pay_amount_{days}d <= FILTER_PAY_AMOUNT_MAX（基本无成交）
 #   2. visitors_{days}d   <= FILTER_VISITORS_MAX（访问量不高）
-#   3. publication_date   早于 FILTER_PUBLICATION_WEEKS 周前（排除新品）
+#   3. cart_buyer_{days}d <= FILTER_CART_BUYER_MAX（加购人数不高；None = 不限）
+#   4. publication_date   早于 FILTER_PUBLICATION_WEEKS 周前（排除新品）
 FILTER_PAY_AMOUNT_MAX: float = 0
 FILTER_VISITORS_MAX: float = 20
+FILTER_CART_BUYER_MAX: float | None = 1
 FILTER_PUBLICATION_WEEKS: int = 3
 
 # ============================================================

@@ -3,7 +3,8 @@ from analytics.ingest.export_brand_bad_products_report_v2 import (
 )
 from analytics.pipeline.store_config import (
     Store, get_active_stores,
-    FILTER_PAY_AMOUNT_MAX, FILTER_VISITORS_MAX, FILTER_PUBLICATION_WEEKS,
+    FILTER_PAY_AMOUNT_MAX, FILTER_VISITORS_MAX, FILTER_CART_BUYER_MAX,
+    FILTER_PUBLICATION_WEEKS,
 )
 
 
@@ -20,6 +21,7 @@ def product_export(store: Store, brand: str, days: int = 30):
             min_publication_date=None,
             filter_pay_amount_max=FILTER_PAY_AMOUNT_MAX,
             filter_visitors_max=FILTER_VISITORS_MAX,
+            filter_cart_buyer_max=FILTER_CART_BUYER_MAX,
             filter_publication_weeks=FILTER_PUBLICATION_WEEKS,
         )
     )
