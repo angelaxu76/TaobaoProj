@@ -1,7 +1,7 @@
 import os
 import subprocess
 import sys
-from config import CLARKS, JINGYA_PRICE_EXPORT_DIR, resolve_shared_path, gei_shared_path, stock_exclude_path
+from config import CLARKS
 from channels.jingya.ingest.import_channel_info import insert_jingyaid_to_db,insert_missing_products_with_zero_stock
 from common.maintenance.backup_and_clear import backup_and_clear_brand_dirs
 from common.utils.step_checkpoint import StepCheckpoint
@@ -11,11 +11,8 @@ from brands.clarks.collect_product_links import generate_product_links
 from brands.clarks.fetch_product_info import clarks_fetch_info
 from brands.clarks.fetch_product_info_v2 import clarks_outlet_fetch_info_v2, write_regular_links_file
 from channels.jingya.ingest.import_txt_to_db import import_txt_to_db_supplier
+from channels.jingya.export.export_listing_excels import export_listing_excels
 from channels.jingya.export.generate_publication_excel_shoes import generate_publication_excels
-from channels.jingya.export.export_stock_to_excel import export_stock_excel
-from channels.jingya.export.export_channel_price_excel_jingya import export_jiangya_channel_prices
-from channels.jingya.pricing.generate_taobao_store_price_for_import_excel import generate_price_excels_bulk
-from channels.jingya.pricing.store_price_files import price_exclude_file
 from channels.jingya.maintenance.generate_missing_links_for_brand import generate_missing_links_for_brand
 from channels.jingya.maintenance.generate_empty_product_links_for_brand import generate_empty_product_links_for_brand
 
@@ -101,27 +98,9 @@ def main():
     insert_missing_products_with_zero_stock("clarks")
 
 
-    print("\n🟡 Step: 6️⃣ 获取excel文件用来更新淘宝店铺价格")
-    generate_price_excels_bulk(
-        brand="clarks",
-        input_dir=None,  # 统一目录 STORE_PRICES_DIR 下的 <店铺>_clarks.xlsx
-        output_dir=resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\clarks\store_prices"),
-        suffix="_价格",                # 输出文件后缀，可改成 _for_import 等
-        drop_rows_without_price=False,
-        blacklist_excel_file=price_exclude_file("clarks"),  # 统一目录 PRICE_EXCLUDE_DIR\clarks_exclude.xlsx
-        allow_blacklist_price_increase=True,  # 黑名单商品仅允许涨价（降价/持平不动）
-    )
+    # 价格 → 等待导入 → 库存 → 淘宝店铺价格 → 新品发布，顺序说明见 export_listing_excels.py
+    export_listing_excels("clarks", lambda: generate_publication_excels("clarks"))
 
-
-    print("\\n🟡 Step: 6️⃣ 导出库存用于更新")
-    stock_dest_excel_folder = resolve_shared_path(r"\\vmware-host\Shared Folders\VMShared\input")
-    export_stock_excel("clarks", stock_dest_excel_folder, exclude_excel_file=stock_exclude_path("clarks"))
-
-    price_dest_excel = JINGYA_PRICE_EXPORT_DIR
-    export_jiangya_channel_prices("clarks",price_dest_excel,chunk_size=100)
-
-    print("\\n🟡 Step: 6️⃣生成发布产品的excel")
-    generate_publication_excels("clarks")
 
 if __name__ == "__main__":
     main()
